@@ -1,0 +1,32 @@
+{
+  "name": "drizz-solar-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Drizz Solar — solar installation, quotation, project and customer operations platform.",
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=11"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c green,cyan \"pnpm --filter @solar/api dev\" \"pnpm --filter @solar/web dev\"",
+    "dev:web": "pnpm --filter @solar/web dev",
+    "dev:api": "pnpm --filter @solar/api dev",
+    "build": "pnpm --filter @solar/api build && pnpm --filter @solar/web build",
+    "typecheck": "pnpm --filter @solar/api typecheck && pnpm --filter @solar/web typecheck",
+    "db:generate": "pnpm --filter @solar/api prisma:generate",
+    "db:migrate": "pnpm --filter @solar/api prisma:migrate",
+    "db:push": "pnpm --filter @solar/api prisma:push",
+    "db:seed": "pnpm --filter @solar/api prisma:seed",
+    "db:studio": "pnpm --filter @solar/api prisma:studio",
+    "test": "pnpm --filter @solar/api test && pnpm --filter @solar/web test",
+    "format": "prettier --write \"**/*.{ts,tsx,md,json}\"",
+    "start": "pnpm --filter @solar/api start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prettier": "^3.4.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2"
+  },
+  "packageManager": "pnpm@11.9.0"
+}

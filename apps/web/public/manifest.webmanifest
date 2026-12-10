@@ -1,0 +1,14 @@
+{
+  "name": "Drizz Solar",
+  "short_name": "Drizz Solar",
+  "description": "Solar installation, quotations and project tracking for homes and businesses in Nigeria.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FAFAFA",
+  "theme_color": "#0A7C6E",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
