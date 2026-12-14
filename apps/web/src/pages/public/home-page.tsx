@@ -13,7 +13,6 @@ import {
   MessageCircle,
   Quote,
   ShieldCheck,
-  Sparkles,
   Store,
   Sun,
   Wrench,
@@ -24,6 +23,7 @@ import { Accordion } from "@/components/ui/accordion";
 import { Skeleton } from "@/components/ui/states";
 import { AnimatedWords, Reveal, SectionHeading } from "@/components/motion/reveal";
 import { CtaBand } from "@/components/site/page-hero";
+import { HangingBulb } from "@/components/site/hanging-bulb";
 import { CalculatorMiniCta } from "@/features/calculator/solar-calculator";
 import { apiGet } from "@/lib/api";
 import { COVERAGE, HOME_FAQS, PROCESS, whatsappLink } from "@/lib/content";
@@ -140,22 +140,10 @@ export function HomePage() {
         <div className="pointer-events-none absolute -left-24 top-20 h-80 w-80 animate-blob rounded-full bg-sun-500/20 blur-3xl" />
         <div className="pointer-events-none absolute -right-10 top-40 h-96 w-96 animate-blob rounded-full bg-brand-500/15 blur-3xl [animation-delay:-7s]" />
 
+        <HangingBulb className="absolute left-1/2 top-0 z-0 hidden w-[92px] -translate-x-1/2 lg:block xl:w-[108px]" />
+
         <div className="page-shell relative grid items-center gap-14 py-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:py-20">
           <div className="relative z-10 max-w-2xl">
-            <motion.div
-              initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              className="mb-7 inline-flex items-center gap-2.5 rounded-full border border-brand-500/20 bg-white/80 px-3.5 py-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-brand-800 shadow-soft backdrop-blur"
-            >
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sun-500 opacity-70" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-500" />
-              </span>
-              Solar for homes, shops & offices in Lagos
-              <Sparkles className="h-3 w-3 text-sun-500" />
-            </motion.div>
-
             <h1 className="display-xl text-balance">
               {heroWords.map((word, index) => (
                 <motion.span
