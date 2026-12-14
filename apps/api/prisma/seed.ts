@@ -1,7 +1,8 @@
 /**
- * Development seed.
- * Demo records use `.test` emails and DEMO references. They are intentionally
- * distinguishable from production records and must not be imported into production.
+ * Seed.
+ * Development runs create labelled demo records (`.test` emails, DEMO references).
+ * In production only the administrator account and business settings are created,
+ * so the demo data can never leak into the live database.
  */
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -15,6 +16,10 @@ if (existsSync(rootEnv)) dotenv.config({ path: rootEnv });
 if (existsSync(resolve(process.cwd(), ".env"))) dotenv.config({ path: resolve(process.cwd(), ".env"), override: true });
 
 const prisma = new PrismaClient();
+
+if (process.env.NODE_ENV === "production" && (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD)) {
+  throw new Error("Set ADMIN_EMAIL and ADMIN_PASSWORD before running the production seed.");
+}
 
 const adminEmail = process.env.ADMIN_EMAIL || "owner@drizzsolar.test";
 const adminPassword = process.env.ADMIN_PASSWORD || "ChangeMe123!";
@@ -82,6 +87,12 @@ async function main() {
       },
     },
   });
+
+  if (process.env.NODE_ENV === "production") {
+    console.log("Production seed complete: administrator and business settings only.");
+    console.log(`Admin: ${adminEmail}`);
+    return;
+  }
 
   const supplier = await prisma.supplier.upsert({
     where: { id: "supplier-demo" },

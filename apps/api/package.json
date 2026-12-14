@@ -13,6 +13,7 @@
     "prisma:deploy": "dotenv -e ../../.env -- prisma migrate deploy",
     "prisma:push": "dotenv -e ../../.env -- prisma db push",
     "prisma:seed": "dotenv -e ../../.env -- tsx prisma/seed.ts",
+    "seed": "node dist/seed.js",
     "prisma:studio": "dotenv -e ../../.env -- prisma studio",
     "test": "vitest run"
   },

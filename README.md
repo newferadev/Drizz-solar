@@ -21,6 +21,7 @@ packages/
   validation/          Shared Zod request schemas
   types/               Shared TypeScript contracts
 docs/ARCHITECTURE.md   Architecture, ERD summary, route map and roadmap
+docs/DEPLOYMENT.md     Vercel web + Heroku API deployment guide
 scripts/smoke.sh       Local API smoke checks
 ```
 
@@ -97,7 +98,7 @@ All secrets stay on the server. The browser only receives `VITE_*` values.
 | `PAYSTACK_CURRENCY` | Defaults to `NGN` |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Signed direct uploads |
 | `BUSINESS_*` | Business name, phone, WhatsApp, email and address fallbacks |
-| `VITE_API_URL` | Optional API base URL; defaults to `/api` through the Vite proxy |
+| `VITE_API_URL` | Optional API base URL; leave unset in production to use the same-origin `/api` rewrite |
 
 When Resend is not configured, emails are logged in the API console and recorded in `EmailLog` with status `SKIPPED`. No email is silently lost.
 
@@ -178,6 +179,8 @@ bash scripts/smoke.sh  # API smoke checks against a running dev API
 - Real customer email verification and password reset delivery.
 
 ## Production notes
+
+Deployment instructions for the Vercel web app and Heroku API: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 - Replace all placeholder business details, demo accounts and demo records.
 - Use a managed PostgreSQL database such as Neon and run `prisma migrate deploy`.

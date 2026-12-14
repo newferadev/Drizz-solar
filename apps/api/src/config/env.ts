@@ -14,6 +14,9 @@ const schema = z.object({
   API_URL: z.string().url().default("http://localhost:4000"),
   WEB_URL: z.string().url().default("http://localhost:5173"),
   CORS_ORIGINS: z.string().default("http://localhost:5173"),
+  // Number of trusted proxy hops. Set to 2 when Vercel rewrites proxy to Heroku
+  // (Vercel edge + Heroku router), so req.ip stays the real client address.
+  TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(1),
   DATABASE_URL: z.string().min(1),
   JWT_ACCESS_SECRET: z.string().min(16),
   JWT_REFRESH_SECRET: z.string().min(16),
