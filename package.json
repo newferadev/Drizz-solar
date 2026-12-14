@@ -4,8 +4,7 @@
   "private": true,
   "description": "Drizz Solar — solar installation, quotation, project and customer operations platform.",
   "engines": {
-    "node": "24.x",
-    "pnpm": "11.x"
+    "node": "24.x"
   },
   "scripts": {
     "heroku-postbuild": "pnpm --filter @solar/api build",
