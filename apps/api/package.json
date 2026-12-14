@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "prisma:generate": "dotenv -e ../../.env -- prisma generate",
     "prisma:migrate": "dotenv -e ../../.env -- prisma migrate dev",
+    "prisma:deploy": "dotenv -e ../../.env -- prisma migrate deploy",
     "prisma:push": "dotenv -e ../../.env -- prisma db push",
     "prisma:seed": "dotenv -e ../../.env -- tsx prisma/seed.ts",
     "prisma:studio": "dotenv -e ../../.env -- prisma studio",
