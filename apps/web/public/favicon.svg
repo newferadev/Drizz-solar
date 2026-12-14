@@ -1,25 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 48">
   <defs>
-    <linearGradient id="sun" x1="0" y1="0" x2="0.35" y2="1">
-      <stop offset="0" stop-color="#FFE6A3"/>
+    <linearGradient id="flash" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#FFDE8A"/>
       <stop offset="0.45" stop-color="#FBB724"/>
-      <stop offset="1" stop-color="#F59E0B"/>
+      <stop offset="1" stop-color="#FF6B35"/>
     </linearGradient>
   </defs>
-
-  <g stroke="url(#sun)" stroke-width="2.6" stroke-linecap="round" opacity="0.92">
-    <path d="M32 12.6v3.5"/>
-    <path d="m46.7 18.3-2.5 2.5"/>
-    <path d="M52.4 33h-3.5"/>
-    <path d="m46.7 47.7-2.5-2.5"/>
-    <path d="M32 53.4V50"/>
-    <path d="m17.3 47.7 2.5-2.5"/>
-    <path d="M11.6 33h3.5"/>
-    <path d="m17.3 18.3 2.5 2.5"/>
-  </g>
-
-  <circle cx="32" cy="33" r="13.5" fill="url(#sun)"/>
-  <circle cx="32" cy="33" r="13.5" fill="none" stroke="#B46505" stroke-opacity="0.25" stroke-width="1"/>
-
-  <path d="M35.2 22.2 26.3 34.4h4.9l-2 9.6 9.4-13.1h-5l1.6-8.7Z" fill="#063B34" stroke="#063B34" stroke-width="0.75" stroke-linejoin="round"/>
+  <path d="M26 2 4 26h9l-4 20 27-24h-9l3-20Z" fill="url(#flash)" stroke="#D98205" stroke-opacity="0.22" stroke-width="0.9" stroke-linejoin="round"/>
 </svg>
