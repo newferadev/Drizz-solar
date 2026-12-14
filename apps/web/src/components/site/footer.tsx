@@ -2,11 +2,19 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight, Instagram, Linkedin, Mail, MapPin, Phone } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Marquee } from "@/components/motion/reveal";
-import { BUSINESS, SOLUTIONS, whatsappLink } from "@/lib/content";
+import { BUSINESS, whatsappLink } from "@/lib/content";
 
 const socials = [
   { label: "Instagram", icon: Instagram, href: "#" },
   { label: "LinkedIn", icon: Linkedin, href: "#" },
+];
+
+const footerSolutions = [
+  ["Home solar", "/solutions/residential-solar"],
+  ["Shop & office", "/solutions/commercial-solar"],
+  ["Inverter & battery", "/solutions/hybrid-inverters"],
+  ["Solar panels", "/solutions/solar-panel-installation"],
+  ["Repairs & service", "/solutions/repairs-maintenance"],
 ];
 
 export function SiteFooter() {
@@ -17,7 +25,7 @@ export function SiteFooter() {
 
       <div className="relative border-b border-white/10 py-5">
         <Marquee slow>
-          {["Power no go off", "Solar wey dey work", "Battery wey you fit trust", "Lagos to anywhere", "No wahala"].map((item, index) => (
+          {["Light that stays on", "No generator noise", "Clear price", "Lagos based", "No wahala"].map((item, index) => (
             <span key={`${item}-${index}`} className="flex items-center gap-10 whitespace-nowrap font-display text-2xl font-semibold tracking-tight text-white/25 sm:text-3xl">
               {item}
               <span className="h-2 w-2 rounded-full bg-sun-500/70" />
@@ -31,7 +39,8 @@ export function SiteFooter() {
           <div className="max-w-sm">
             <Logo light />
             <p className="mt-5 text-sm leading-7 text-white/55">
-              Solar inverter, battery and panel systems for Lagos homes and businesses. We size from your real load, install neat, and stay reachable after handover.
+              We plan and install solar, inverter and battery systems for Lagos homes, shops and offices.
+              Clear price. Neat work. Support after installation.
             </p>
             <div className="mt-6 flex gap-2">
               {socials.map((social) => (
@@ -46,17 +55,17 @@ export function SiteFooter() {
               ))}
             </div>
             <p className="mt-7 max-w-xs text-[11px] leading-5 text-white/30">
-              Certifications, registration details and verified customer stories get added here only when we can show the proof.
+              We only publish reviews, certificates and project photos we can verify.
             </p>
           </div>
 
           <div>
             <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-sun-500">Solutions</p>
             <ul className="mt-5 space-y-3">
-              {SOLUTIONS.slice(0, 5).map((solution) => (
-                <li key={solution.slug}>
-                  <Link to={`/solutions/${solution.slug}`} className="text-[13px] text-white/60 transition hover:text-sun-400">
-                    {solution.title}
+              {footerSolutions.map(([label, href]) => (
+                <li key={label}>
+                  <Link to={href!} className="text-[13px] text-white/60 transition hover:text-sun-400">
+                    {label}
                   </Link>
                 </li>
               ))}

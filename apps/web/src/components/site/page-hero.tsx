@@ -60,8 +60,8 @@ export function PageHero({
 }
 
 export function CtaBand({
-  title = "Make we size your system?",
-  description = "Calculate your load first, then talk to a real engineer. No guesswork, no pressure.",
+  title = "Start with a free check.",
+  description = "Tell us what you want to power. We will show you a sensible size and a price range. No pressure.",
 }: {
   title?: string;
   description?: string;
@@ -86,12 +86,12 @@ export function CtaBand({
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link to="/calculator">
                 <Button variant="sun" size="lg" className="w-full sm:w-auto">
-                  Check my load <ArrowRight className="h-4 w-4" />
+                  Get my free estimate <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
               <Link to="/contact">
                 <Button variant="outlineLight" size="lg" className="w-full sm:w-auto">
-                  Book inspection
+                  Talk to us
                 </Button>
               </Link>
             </div>

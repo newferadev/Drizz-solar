@@ -31,7 +31,7 @@ import { apiPost, apiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { whatsappLink } from "@/lib/content";
 
-const steps = ["Place", "Load", "Backup", "Budget", "Estimate"];
+const steps = ["Place", "Appliances", "Backup", "Budget", "Result"];
 
 const properties: Array<{ value: PropertyType; title: string; text: string; icon: typeof Home }> = [
   { value: "RESIDENTIAL", title: "Residential", text: "A home, duplex or apartment", icon: Home },
@@ -163,11 +163,12 @@ export function SolarCalculator({ compact = false }: { compact?: boolean }) {
           <div>
             <div className="eyebrow mb-3">
               <span className="h-px w-7 bg-brand-700/40" />
-              Free sizing engine
+              Free estimate
             </div>
-            <h2 className="display-md">Talk your load. We go size am.</h2>
+            <h2 className="display-md">Tell us what you want to power.</h2>
             <p className="mt-3 max-w-xl text-sm leading-7 text-muted">
-              We account for running load, motor start-up, battery depth of discharge, inverter losses and Lagos solar yield. The result is a preliminary design band — not a promise.
+              Pick your appliances and how long you use them. We will show you the inverter, battery and panels
+              that fit, plus a price range. It is a starting point, not a final quote.
             </p>
           </div>
           <div className="flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-[11px] font-semibold text-muted">
@@ -225,7 +226,7 @@ export function SolarCalculator({ compact = false }: { compact?: boolean }) {
             >
               {step === 0 ? (
                 <div>
-                  <StepTitle step="01" title="Which kind place be this?" text="This helps us set realistic assumptions for how the space is used." />
+                  <StepTitle step="01" title="Which kind place be this?" text="This helps us understand how the space is used." />
                   <div className="mt-6 grid gap-3 sm:grid-cols-2">
                     {properties.map((item) => (
                       <button
@@ -256,7 +257,7 @@ export function SolarCalculator({ compact = false }: { compact?: boolean }) {
 
               {step === 1 ? (
                 <div>
-                  <StepTitle step="02" title="Wetin you want power?" text="Pick common appliances, then adjust quantity, wattage and hours. Wattage is editable — use the rating plate when you know it." />
+                  <StepTitle step="02" title="Wetin you want power?" text="Pick the things you want to run. You can change the quantity, watts and hours." />
                   <div className="mt-5 flex gap-2 overflow-x-auto hide-scrollbar pb-1">
                     {categories.map((item) => (
                       <button
@@ -347,7 +348,7 @@ export function SolarCalculator({ compact = false }: { compact?: boolean }) {
 
               {step === 2 ? (
                 <div>
-                  <StepTitle step="03" title="How long should light last?" text="Backup hours and the appliances that must run at the same time drive battery size." />
+                  <StepTitle step="03" title="How long should light last?" text="Choose how many hours of backup you want when the light goes." />
                   <div className="mt-6">
                     <div className="flex items-end justify-between">
                       <Label className="mb-0">Hours of backup</Label>
@@ -392,7 +393,7 @@ export function SolarCalculator({ compact = false }: { compact?: boolean }) {
                       <BatteryCharging className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
                       <div className="text-xs leading-6 text-muted">
                         <p className="font-bold text-ink">Current backup estimate</p>
-                        <p>{result.backupEnergyKwh.toFixed(1)} kWh is needed for {backupHours} hours at the selected backup load. The design adds battery reserve for ageing and safe depth of discharge.</p>
+                        <p>{result.backupEnergyKwh.toFixed(1)} kWh is needed to run your backup load for {backupHours} hours. We add extra battery room so it still works well as the battery gets older.</p>
                       </div>
                     </div>
                   </div>
@@ -402,7 +403,7 @@ export function SolarCalculator({ compact = false }: { compact?: boolean }) {
 
               {step === 3 ? (
                 <div>
-                  <StepTitle step="04" title="Wetin your budget dey look like?" text="Optional. It helps us tell you honestly whether the sizing fits or whether a phased plan is wiser." />
+                  <StepTitle step="04" title="Wetin your budget dey look like?" text="Optional. It helps us tell you if the size fits your budget or if a smaller start makes sense." />
                   <div className="mt-6 max-w-xl">
                     <Label htmlFor="budget">Approximate budget in naira</Label>
                     <div className="relative">
@@ -452,7 +453,7 @@ export function SolarCalculator({ compact = false }: { compact?: boolean }) {
               {step === 4 ? (
                 <div>
                   <div className="flex flex-wrap items-start justify-between gap-4">
-                    <StepTitle step="05" title="Your first estimate." text="A calculated starting point, based on the inputs above. Final equipment is confirmed after a site assessment." />
+                    <StepTitle step="05" title="Your first estimate." text="This is a starting point based on what you told us. We confirm the final design after checking your place." />
                     <Button variant="secondary" size="sm" onClick={() => window.print()} className="print:hidden">
                       <Download className="h-4 w-4" /> Print
                     </Button>
@@ -460,20 +461,20 @@ export function SolarCalculator({ compact = false }: { compact?: boolean }) {
 
                   <div className="mt-6 overflow-hidden rounded-2xl bg-brand-900 text-white">
                     <div className="grid divide-y divide-white/10 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                      <ResultMetric icon={Gauge} label="Hybrid inverter" value={`${result.inverterKw} kW`} note="Surge-adjusted" />
-                      <ResultMetric icon={BatteryCharging} label="Battery storage" value={`${result.batteryKwh} kWh`} note="Usable design bank" />
-                      <ResultMetric icon={Sun} label="Solar array" value={solarInterest ? `${result.solarKw} kWp` : "Not included"} note={solarInterest ? `${result.panelCount} panels` : "Grid / generator charging"} />
+                      <ResultMetric icon={Gauge} label="Inverter" value={`${result.inverterKw} kW`} note="For start-up load" />
+                      <ResultMetric icon={BatteryCharging} label="Battery" value={`${result.batteryKwh} kWh`} note="Usable capacity" />
+                      <ResultMetric icon={Sun} label="Solar panels" value={solarInterest ? `${result.solarKw} kWp` : "Not included"} note={solarInterest ? `${result.panelCount} panels` : "Grid / generator charging"} />
                     </div>
                     <div className="relative border-t border-white/10 p-5">
                       <div className="absolute right-0 top-0 h-full w-32 bg-gradient-to-l from-sun-500/10 to-transparent" />
                       <div className="relative flex flex-wrap items-end justify-between gap-5">
                         <div>
-                          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-sun-500">Preliminary equipment band</p>
+                          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-sun-500">Estimated price range</p>
                           <p className="mt-2 font-display text-3xl font-medium tracking-tight tabular sm:text-4xl">
                             {formatNaira(result.estimatedCost.low, true)} <span className="text-white/30">–</span> {formatNaira(result.estimatedCost.high, true)}
                           </p>
                           <p className="mt-2 max-w-md text-[11px] leading-5 text-white/45">
-                            Includes equipment, balance of system, labour and contingency. Brand selection, site work and final design can change the figure.
+                            Covers equipment, installation and small extras. The final price can change after we check your place.
                           </p>
                         </div>
                         <div className={cn("rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider", result.budget.fits === null ? "border-white/20 text-white/60" : result.budget.fits ? "border-sun-500/40 bg-sun-500/10 text-sun-400" : "border-amber-400/40 bg-amber-400/10 text-amber-300")}>
@@ -486,7 +487,7 @@ export function SolarCalculator({ compact = false }: { compact?: boolean }) {
                   <div className="mt-5 grid gap-4 lg:grid-cols-[1.3fr_0.7fr]">
                     <div className="rounded-2xl border border-line p-4 sm:p-5">
                       <div className="flex items-center justify-between">
-                        <h3 className="text-sm font-bold">Daily energy mix</h3>
+                        <h3 className="text-sm font-bold">What uses your power</h3>
                         <span className="text-[10px] font-semibold text-muted">{result.dailyEnergyKwh.toFixed(1)} kWh/day</span>
                       </div>
                       <div className="mt-4 space-y-3">
@@ -508,11 +509,11 @@ export function SolarCalculator({ compact = false }: { compact?: boolean }) {
                       </div>
                     </div>
                     <div className="rounded-2xl border border-line bg-canvas p-4 sm:p-5">
-                      <h3 className="text-sm font-bold">System snapshot</h3>
+                      <h3 className="text-sm font-bold">System details</h3>
                       <dl className="mt-4 space-y-3 text-xs">
                         {[
-                          ["Running load", `${result.runningLoadW.toLocaleString()}W`],
-                          ["Surge load", `${result.surgeLoadW.toLocaleString()}W`],
+                          ["Normal load", `${result.runningLoadW.toLocaleString()}W`],
+                          ["Start-up load", `${result.surgeLoadW.toLocaleString()}W`],
                           ["Backup load", `${result.backupLoadW.toLocaleString()}W`],
                           ["Backup energy", `${result.backupEnergyKwh.toFixed(1)} kWh`],
                           ["Panels", solarInterest ? `${result.panelCount} × ${result.panelWattage}W` : "None"],
@@ -556,7 +557,7 @@ export function SolarCalculator({ compact = false }: { compact?: boolean }) {
 
                   <div className="mt-6 flex flex-col gap-2 border-t border-line pt-5 sm:flex-row">
                     <Button onClick={() => setQuoteOpen(true)} className="flex-1" size="lg">
-                      Request a detailed quotation <ArrowRight className="h-4 w-4" />
+                      Get a detailed quote <ArrowRight className="h-4 w-4" />
                     </Button>
                     <a href={whatsappLink(`Hello Drizz Solar, I used your calculator. Preliminary result: ${result.systemConfiguration}; estimate ${formatNaira(result.estimatedCost.low)} – ${formatNaira(result.estimatedCost.high)}.`)} target="_blank" rel="noreferrer">
                       <Button variant="secondary" size="lg" className="w-full">
@@ -569,7 +570,7 @@ export function SolarCalculator({ compact = false }: { compact?: boolean }) {
                   </div>
                   <p className="mt-3 flex items-center gap-1.5 text-[10px] leading-5 text-muted">
                     <Info className="h-3 w-3 shrink-0" />
-                    Preliminary estimate only. A technical site assessment is required for a final design and guaranteed compatibility.
+                    This is a starting point only. We confirm the final design after checking your place.
                   </p>
                 </div>
               ) : null}
@@ -737,7 +738,7 @@ export function CalculatorMiniCta() {
     <div className="rounded-3xl border border-line bg-canvas p-5 shadow-soft sm:p-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.15em] text-brand-700">
-          <span className="h-1.5 w-1.5 rounded-full bg-sun-500" /> Sample estimate
+          <span className="h-1.5 w-1.5 rounded-full bg-sun-500" /> Example estimate
         </div>
         <span className="text-[10px] text-muted">3 appliance types</span>
       </div>
@@ -755,17 +756,17 @@ export function CalculatorMiniCta() {
       </div>
       <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-brand-900 px-4 py-3 text-white">
         <div>
-          <p className="text-[9px] font-bold uppercase tracking-wider text-sun-500">Indicative band</p>
+          <p className="text-[9px] font-bold uppercase tracking-wider text-sun-500">Price range</p>
           <p className="mt-0.5 text-sm font-semibold tabular">{formatNaira(result.estimatedCost.low, true)} – {formatNaira(result.estimatedCost.high, true)}</p>
         </div>
         <Leaf className="h-5 w-5 text-sun-500" />
       </div>
       <div className="mt-4 flex gap-2">
         <Button onClick={() => setQuoteOpen(true)} size="sm" className="flex-1">
-          Start my estimate <ArrowRight className="h-3.5 w-3.5" />
+          Get my estimate <ArrowRight className="h-3.5 w-3.5" />
         </Button>
       </div>
-      <p className="mt-3 text-[10px] leading-4 text-muted">Illustration only. Your appliances and hours change the result.</p>
+      <p className="mt-3 text-[10px] leading-4 text-muted">Example only. Your appliances and hours change the result.</p>
       <EnquiryDialog open={quoteOpen} onOpenChange={setQuoteOpen} />
     </div>
   );

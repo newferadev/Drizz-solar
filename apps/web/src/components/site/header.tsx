@@ -8,19 +8,18 @@ import { useAuthStore } from "@/stores/auth";
 import { cn } from "@/lib/utils";
 
 const links = [
-  { to: "/solutions", label: "Solutions" },
-  { to: "/projects", label: "Projects" },
+  { to: "/solutions", label: "What we do" },
+  { to: "/projects", label: "Our work" },
   { to: "/about", label: "About us" },
-  { to: "/faq", label: "FAQs" },
+  { to: "/faq", label: "Questions" },
   { to: "/contact", label: "Contact" },
 ];
 
 const ticker = [
-  "Solar wey dey work",
-  "No more NEPA surprise",
-  "Battery backup you can trust",
-  "Lagos installers",
-  "Calculate your load free",
+  "Free estimate",
+  "Clear quote before work",
+  "Lagos homes, shops & offices",
+  "Support after installation",
 ];
 
 export function SiteHeader() {
@@ -121,7 +120,7 @@ export function SiteHeader() {
             </Link>
             <Link to="/calculator">
               <Button variant="sun" size="sm" className="px-5">
-                Check my load
+                Free estimate
                 <ArrowUpRight className="h-4 w-4 transition-transform group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5" />
               </Button>
             </Link>
@@ -130,7 +129,7 @@ export function SiteHeader() {
           <div className="flex items-center gap-2 lg:hidden">
             <Link to="/calculator">
               <Button variant="sun" size="sm" className="h-9 px-4 text-xs">
-                Check my load
+                Free estimate
               </Button>
             </Link>
             <button
@@ -186,7 +185,7 @@ export function SiteHeader() {
               <div className="mt-8 grid gap-3">
                 <Link to="/calculator">
                   <Button variant="sun" className="w-full" size="lg">
-                    Check my load — free
+                    Get my free estimate
                   </Button>
                 </Link>
                 <Link to={user ? (user.role === "CUSTOMER" ? "/portal" : "/admin") : "/login"}>

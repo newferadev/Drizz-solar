@@ -7,14 +7,14 @@ import {
   ArrowUpRight,
   BatteryCharging,
   CheckCircle2,
-  ChevronRight,
-  CircuitBoard,
   Gauge,
+  Home,
   MapPin,
   MessageCircle,
   Quote,
   ShieldCheck,
   Sparkles,
+  Store,
   Sun,
   Wrench,
   Zap,
@@ -22,12 +22,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Accordion } from "@/components/ui/accordion";
 import { Skeleton } from "@/components/ui/states";
-import { AnimatedWords, Counter, Marquee, Reveal, SectionHeading, Stagger, StaggerItem } from "@/components/motion/reveal";
+import { AnimatedWords, Reveal, SectionHeading } from "@/components/motion/reveal";
 import { CtaBand } from "@/components/site/page-hero";
 import { CalculatorMiniCta } from "@/features/calculator/solar-calculator";
 import { apiGet } from "@/lib/api";
-import { COVERAGE, FAQS, PROCESS, SOLUTIONS, whatsappLink } from "@/lib/content";
-import { cn } from "@/lib/utils";
+import { COVERAGE, HOME_FAQS, PROCESS, whatsappLink } from "@/lib/content";
 
 interface PublicProject {
   id: string;
@@ -51,37 +50,71 @@ interface PublicReview {
 
 const heroWords = ["Light", "wey", "no", "go"];
 
-const stats = [
-  { value: 4.5, suffix: "h", label: "Peak-sun hours", note: "Lagos design assumption" },
-  { value: 90, suffix: "%", label: "Usable battery", note: "Lithium depth of discharge" },
-  { value: 92, suffix: "%", label: "Inverter efficiency", note: "Applied to your load" },
-  { value: 97, suffix: "%", label: "Wiring efficiency", note: "Cable and conversion loss" },
+const trustPoints = ["Free estimate", "Clear quote before work", "Support after installation"];
+
+const services = [
+  {
+    slug: "residential-solar",
+    icon: Home,
+    title: "Home solar",
+    text: "Lights, fan, TV, fridge and AC. Keep your family comfortable when NEPA goes.",
+    image: "/images/hero-solar-home.jpg",
+  },
+  {
+    slug: "commercial-solar",
+    icon: Store,
+    title: "Shop & office",
+    text: "Stay open. Keep your fridge, computers, POS and cold room running.",
+  },
+  {
+    slug: "battery-upgrades",
+    icon: BatteryCharging,
+    title: "Inverter & battery",
+    text: "New install, weak battery or noisy generator — we fix the power.",
+  },
+  {
+    slug: "solar-panel-installation",
+    icon: Sun,
+    title: "Solar panels",
+    text: "Panels that charge your battery and cut your light bill.",
+  },
+  {
+    slug: "repairs-maintenance",
+    icon: Wrench,
+    title: "Repair & service",
+    text: "System not lasting? We find the fault and tell you the truth.",
+  },
 ];
 
 const reasons = [
   {
     icon: Gauge,
-    title: "We measure before we sell",
-    text: "Load first, equipment second. We check what must run at the same time before we talk brand or price.",
+    title: "We check before we quote",
+    text: "We look at your appliances, your space and your wiring before we recommend anything.",
   },
   {
     icon: ShieldCheck,
-    title: "Safety no be add-on",
-    text: "Earthing, isolation, surge protection, cable size and ventilation sit inside the design, not behind extra fees.",
+    title: "Safety no be play",
+    text: "Correct wiring, earthing and protection. We no dey do quick work.",
   },
   {
     icon: MessageCircle,
-    title: "One clear line",
-    text: "Your enquiry, quote, payment and support history stay together in your portal. No lost WhatsApp threads.",
+    title: "The price is clear",
+    text: "Your quote shows the equipment, the work and the payment stages. No hidden charge.",
   },
   {
     icon: BatteryCharging,
-    title: "Built for Naija",
-    text: "Unstable grid, generator input and hot afternoons shape the equipment and settings we recommend.",
+    title: "We stay after installation",
+    text: "If something is not working, you can reach us. Your records stay in your portal.",
   },
 ];
 
-const tickerItems = ["Hybrid inverters", "Lithium storage", "Solar arrays", "Surge protection", "Neat wiring", "Maintenance", "Warranty records"];
+const propertyLabel = (value: string | null) => {
+  if (value === "RESIDENTIAL") return "Home";
+  if (value === "OFFICE") return "Office";
+  if (value === "COMMERCIAL") return "Shop / commercial";
+  return "Installation";
+};
 
 export function HomePage() {
   const heroRef = useRef<HTMLDivElement>(null);
@@ -100,7 +133,7 @@ export function HomePage() {
 
   return (
     <>
-      {/* ── Hero ───────────────────────────────────────────── */}
+      {/* ── Hero: the one promise ───────────────────────────── */}
       <section ref={heroRef} className="relative overflow-hidden border-b border-line">
         <div className="pointer-events-none absolute inset-0 mesh-warm" />
         <div className="pointer-events-none absolute inset-0 dot-grid opacity-30" />
@@ -119,7 +152,7 @@ export function HomePage() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sun-500 opacity-70" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-500" />
               </span>
-              Lagos solar, done properly
+              Solar for homes, shops & offices in Lagos
               <Sparkles className="h-3 w-3 text-sun-500" />
             </motion.div>
 
@@ -151,7 +184,8 @@ export function HomePage() {
               transition={{ duration: 0.6, delay: 0.55 }}
               className="mt-7 max-w-xl text-[15px] leading-7 text-muted sm:text-base sm:leading-8"
             >
-              NEPA dey take light anyhow? We size your inverter, battery and panels from the load you really use — so your home or shop stays bright, cool and open.
+              NEPA dey take light anyhow? We plan and install solar, inverter and battery systems that keep
+              your home or shop running. We check what you need first, then give you a clear price.
             </motion.p>
 
             <motion.div
@@ -162,14 +196,14 @@ export function HomePage() {
             >
               <Link to="/calculator">
                 <Button variant="sun" size="lg" className="group w-full sm:w-auto">
-                  Check my load — free
+                  Get my free estimate
                   <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                 </Button>
               </Link>
               <a href={whatsappLink()} target="_blank" rel="noreferrer">
                 <Button variant="secondary" size="lg" className="w-full sm:w-auto">
                   <MessageCircle className="h-4 w-4 text-brand-500" />
-                  Talk to us
+                  Chat on WhatsApp
                 </Button>
               </a>
             </motion.div>
@@ -180,7 +214,7 @@ export function HomePage() {
               transition={{ duration: 0.7, delay: 0.85 }}
               className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-semibold text-muted"
             >
-              {["No sign-up to calculate", "Surge-aware sizing", "Real warranty records"].map((item) => (
+              {trustPoints.map((item) => (
                 <span key={item} className="flex items-center gap-1.5">
                   <CheckCircle2 className="h-3.5 w-3.5 text-brand-500" /> {item}
                 </span>
@@ -206,20 +240,22 @@ export function HomePage() {
               <div className="absolute inset-0 bg-gradient-to-t from-brand-950 via-brand-950/20 to-transparent" />
 
               <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full border border-white/20 bg-brand-950/50 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.14em] text-white/85 backdrop-blur-md">
-                <Sun className="h-3 w-3 text-sun-400" /> Residential install
+                <Sun className="h-3 w-3 text-sun-400" /> Home installation
               </div>
 
               <div className="absolute right-4 top-4 flex flex-col items-center rounded-2xl border border-white/20 bg-white/10 px-3 py-2 text-center text-white backdrop-blur-md">
-                <span className="font-display text-lg font-semibold leading-none tabular">4.5h</span>
-                <span className="mt-1 text-[8px] font-bold uppercase tracking-wider text-white/60">Peak sun</span>
+                <span className="font-display text-lg font-semibold leading-none tabular">8h</span>
+                <span className="mt-1 text-[8px] font-bold uppercase tracking-wider text-white/60">Backup example</span>
               </div>
 
               <div className="absolute bottom-4 left-4 right-4 rounded-2xl border border-white/15 bg-brand-950/70 p-4 text-white backdrop-blur-xl sm:bottom-5 sm:left-5 sm:right-5 sm:p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-sun-400">Example system</p>
-                    <p className="mt-1.5 font-display text-xl font-semibold tracking-tight">8 kW hybrid · 10 kWh · 4.4 kWp</p>
-                    <p className="mt-1 text-[10px] text-white/45">Illustration only, not a live customer system.</p>
+                    <p className="mt-1.5 font-display text-xl font-semibold tracking-tight">
+                      8 kW inverter · 10 kWh battery · 8 panels
+                    </p>
+                    <p className="mt-1 text-[10px] text-white/45">Example only, not a customer installation.</p>
                   </div>
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sun-rise text-brand-950">
                     <Zap className="h-4 w-4" />
@@ -227,8 +263,8 @@ export function HomePage() {
                 </div>
                 <div className="mt-4 grid grid-cols-3 gap-2">
                   {[
-                    ["Backup", "8 hours"],
-                    ["Surge", "6.8 kW"],
+                    ["Backup time", "8 hours"],
+                    ["Peak load", "6.8 kW"],
                     ["Panels", "8 × 550W"],
                   ].map(([label, value]) => (
                     <div key={label} className="rounded-lg bg-white/[0.07] px-2.5 py-2">
@@ -250,8 +286,8 @@ export function HomePage() {
                 <ShieldCheck className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-[9px] font-extrabold uppercase tracking-wider text-muted">Design rule</p>
-                <p className="mt-0.5 text-xs font-bold">Start from the load.</p>
+                <p className="text-[9px] font-extrabold uppercase tracking-wider text-muted">Our rule</p>
+                <p className="mt-0.5 text-xs font-bold">Check first, then quote.</p>
               </div>
             </motion.div>
 
@@ -275,44 +311,26 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ── Ticker strip ───────────────────────────────────── */}
+      {/* ── Simple trust strip ─────────────────────────────── */}
       <div className="border-b border-line bg-white py-4">
-        <Marquee>
-          {tickerItems.map((item, index) => (
-            <span key={`${item}-${index}`} className="flex items-center gap-10 whitespace-nowrap text-[11px] font-extrabold uppercase tracking-[0.18em] text-brand-900/70">
-              {item}
-              <span className="h-1.5 w-1.5 rounded-full bg-sun-500" />
-            </span>
+        <div className="page-shell grid gap-3 sm:grid-cols-3">
+          {trustPoints.map((item) => (
+            <div key={item} className="flex items-center justify-center gap-2 text-[11px] font-bold text-brand-900 sm:justify-start">
+              <CheckCircle2 className="h-4 w-4 text-brand-500" /> {item}
+            </div>
           ))}
-        </Marquee>
+        </div>
       </div>
 
-      {/* ── Stats band ─────────────────────────────────────── */}
-      <section className="page-shell py-12 sm:py-14">
-        <Stagger className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
-          {stats.map((item) => (
-            <StaggerItem key={item.label}>
-              <div className="border-l-2 border-sun-500/70 pl-4">
-                <p className="font-display text-3xl font-semibold tracking-tight tabular sm:text-4xl">
-                  <Counter value={item.value} suffix={item.suffix} />
-                </p>
-                <p className="mt-2 text-[12px] font-bold text-ink">{item.label}</p>
-                <p className="mt-0.5 text-[10px] leading-4 text-muted">{item.note}</p>
-              </div>
-            </StaggerItem>
-          ))}
-        </Stagger>
-      </section>
-
-      {/* ── Solutions ──────────────────────────────────────── */}
-      <section className="border-y border-line bg-gradient-to-b from-white via-brand-50/50 to-sun-100/40">
+      {/* ── What we do ─────────────────────────────────────── */}
+      <section className="border-b border-line bg-gradient-to-b from-white via-brand-50/50 to-sun-100/40">
         <div className="page-shell section-pad">
           <Reveal>
             <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
               <SectionHeading
-                eyebrow="Wetin we dey do"
-                title={<>Power for the way you live.</>}
-                description="From one inverter for a flat to a full hybrid setup for a shop, school or clinic. Every design starts with one question: what must stay on?"
+                eyebrow="What we do"
+                title={<>Power for your home, shop or office.</>}
+                description="Start with what must stay on. We design the system around your real needs, not a random package."
               />
               <Link to="/solutions" className="shrink-0">
                 <Button variant="secondary" size="sm">See all solutions <ArrowRight className="h-3.5 w-3.5" /></Button>
@@ -321,23 +339,17 @@ export function HomePage() {
           </Reveal>
 
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {SOLUTIONS.slice(0, 5).map((solution, index) => {
-              const icons = [Sun, CircuitBoard, Zap, BatteryCharging, Wrench];
-              const Icon = icons[index] ?? Sun;
-              const featured = index === 0;
-              if (featured) {
+            {services.map((service, index) => {
+              const Icon = service.icon;
+              if (service.image) {
                 return (
-                  <Reveal key={solution.slug} className="sm:col-span-2">
+                  <Reveal key={service.slug} className="sm:col-span-2">
                     <Link
-                      to={`/solutions/${solution.slug}`}
+                      to={`/solutions/${service.slug}`}
                       className="group relative flex h-full min-h-[300px] flex-col justify-between overflow-hidden rounded-[1.75rem] bg-brand-950 p-7 text-white sm:p-9"
                     >
-                      {solution.image ? (
-                        <>
-                          <img src={solution.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40 transition duration-700 group-hover:scale-105" loading="lazy" />
-                          <div className="absolute inset-0 bg-gradient-to-tr from-brand-950 via-brand-950/70 to-transparent" />
-                        </>
-                      ) : null}
+                      <img src={service.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40 transition duration-700 group-hover:scale-105" loading="lazy" />
+                      <div className="absolute inset-0 bg-gradient-to-tr from-brand-950 via-brand-950/70 to-transparent" />
                       <div className="relative flex items-start justify-between">
                         <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sun-rise text-brand-950">
                           <Icon className="h-5 w-5" />
@@ -346,10 +358,10 @@ export function HomePage() {
                       </div>
                       <div className="relative mt-16">
                         <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-sun-400">Most requested</p>
-                        <h3 className="mt-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">{solution.title}</h3>
-                        <p className="mt-3 max-w-md text-sm leading-6 text-white/60">{solution.short}</p>
+                        <h3 className="mt-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">{service.title}</h3>
+                        <p className="mt-3 max-w-md text-sm leading-6 text-white/60">{service.text}</p>
                         <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-[11px] font-bold backdrop-blur transition group-hover:bg-sun-rise group-hover:text-brand-950">
-                          Explore <ArrowRight className="h-3.5 w-3.5" />
+                          Learn more <ArrowRight className="h-3.5 w-3.5" />
                         </span>
                       </div>
                     </Link>
@@ -357,9 +369,9 @@ export function HomePage() {
                 );
               }
               return (
-                <Reveal key={solution.slug} delay={index * 0.05}>
+                <Reveal key={service.slug} delay={index * 0.05}>
                   <Link
-                    to={`/solutions/${solution.slug}`}
+                    to={`/solutions/${service.slug}`}
                     className="card-lift group relative flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-line bg-gradient-to-br from-brand-50 via-white to-sun-100 p-6 hover:border-brand-500/25"
                   >
                     <div className="pointer-events-none absolute -right-10 -top-12 h-28 w-28 rounded-full bg-gradient-to-br from-sun-300/30 to-flare-500/10 blur-2xl transition group-hover:opacity-80" />
@@ -369,10 +381,10 @@ export function HomePage() {
                       </span>
                       <ArrowUpRight className="h-4 w-4 text-muted/50 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-brand-700" />
                     </div>
-                    <h3 className="mt-6 font-display text-lg font-semibold tracking-tight">{solution.title}</h3>
-                    <p className="mt-2 flex-1 text-[12px] leading-6 text-muted">{solution.short}</p>
+                    <h3 className="mt-6 font-display text-lg font-semibold tracking-tight">{service.title}</h3>
+                    <p className="mt-2 flex-1 text-[12px] leading-6 text-muted">{service.text}</p>
                     <span className="mt-5 inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-brand-700">
-                      Learn more <ChevronRight className="h-3 w-3" />
+                      Learn more <ArrowRight className="h-3 w-3" />
                     </span>
                   </Link>
                 </Reveal>
@@ -382,55 +394,14 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ── Calculator ─────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-brand-950">
-        <div className="pointer-events-none absolute inset-0 mesh-warm opacity-30" />
-        <div className="pointer-events-none absolute -left-24 bottom-0 h-80 w-80 animate-blob rounded-full bg-sun-500/20 blur-3xl" />
-        <div className="pointer-events-none absolute right-0 top-0 h-72 w-72 animate-blob rounded-full bg-flare-500/20 blur-3xl [animation-delay:-8s]" />
-
-        <div className="page-shell relative grid items-center gap-12 py-16 lg:grid-cols-[1fr_0.9fr] lg:py-24">
-          <div className="max-w-xl text-white">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-sun-500/30 bg-sun-500/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-sun-400">
-              <Zap className="h-3 w-3" /> Interactive calculator
-            </div>
-            <h2 className="display-md text-balance">
-              <AnimatedWords text="Know your load in 60 seconds." highlight={["60", "seconds."]} />
-            </h2>
-            <p className="mt-5 text-sm leading-7 text-white/55">
-              Add your appliances, set the hours, choose how many hours of backup you want. The calculator handles start-up surge, usable battery, inverter losses and Lagos sun.
-            </p>
-            <ul className="mt-7 grid gap-3 sm:grid-cols-2">
-              {[
-                "Edit any appliance wattage",
-                "Surge and backup load separated",
-                "Equipment band, not a fake price",
-                "Send the result to WhatsApp",
-              ].map((item) => (
-                <li key={item} className="flex items-start gap-2.5 text-xs text-white/65">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sun-400" /> {item}
-                </li>
-              ))}
-            </ul>
-            <Link to="/calculator" className="mt-8 inline-flex">
-              <Button variant="sun" size="lg">
-                Open the calculator <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-          </div>
-          <Reveal delay={0.1} className="mx-auto w-full max-w-md">
-            <CalculatorMiniCta />
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ── Process ────────────────────────────────────────── */}
+      {/* ── How it works ───────────────────────────────────── */}
       <section className="page-shell section-pad relative isolate">
         <div className="pointer-events-none absolute inset-0 -z-10 hidden bg-[radial-gradient(circle_at_18%_12%,rgba(10,124,110,0.10),transparent_45%),radial-gradient(circle_at_78%_30%,rgba(245,158,11,0.12),transparent_50%)] lg:block" />
         <Reveal>
           <SectionHeading
-            eyebrow="How e dey work"
-            title={<>Four steps. No confusion.</>}
-            description="You will know what is happening, what it costs and what comes next. Every stage is recorded against your project."
+            eyebrow="How it works"
+            title={<>Four simple steps. No confusion.</>}
+            description="You will know what is happening, what it costs and what comes next. Every stage is recorded against your job."
           />
         </Reveal>
         <div className="relative mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -453,16 +424,58 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* ── Free estimate ──────────────────────────────────── */}
+      <section className="relative overflow-hidden bg-brand-950">
+        <div className="pointer-events-none absolute inset-0 mesh-warm opacity-30" />
+        <div className="pointer-events-none absolute -left-24 bottom-0 h-80 w-80 animate-blob rounded-full bg-sun-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute right-0 top-0 h-72 w-72 animate-blob rounded-full bg-flare-500/20 blur-3xl [animation-delay:-8s]" />
+
+        <div className="page-shell relative grid items-center gap-12 py-16 lg:grid-cols-[1fr_0.9fr] lg:py-24">
+          <div className="max-w-xl text-white">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-sun-500/30 bg-sun-500/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-sun-400">
+              <Zap className="h-3 w-3" /> Free estimate
+            </div>
+            <h2 className="display-md text-balance">
+              <AnimatedWords text="Know what you need before you pay." highlight={["need"]} />
+            </h2>
+            <p className="mt-5 text-sm leading-7 text-white/55">
+              Tell us the things you want to power. We will show you the inverter, battery and panels that fit,
+              plus a price range. It takes about two minutes.
+            </p>
+            <ul className="mt-7 grid gap-3 sm:grid-cols-2">
+              {[
+                "No sign-up",
+                "Works on your phone",
+                "See a price range before you call",
+                "Send the result to WhatsApp",
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-2.5 text-xs text-white/65">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sun-400" /> {item}
+                </li>
+              ))}
+            </ul>
+            <Link to="/calculator" className="mt-8 inline-flex">
+              <Button variant="sun" size="lg">
+                Get my free estimate <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+          <Reveal delay={0.1} className="mx-auto w-full max-w-md">
+            <CalculatorMiniCta />
+          </Reveal>
+        </div>
+      </section>
+
       {/* ── Why us ─────────────────────────────────────────── */}
-      <section className="border-y border-line bg-white">
+      <section className="border-b border-line bg-white">
         <div className="page-shell section-pad">
           <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
             <div>
               <Reveal>
                 <SectionHeading
                   eyebrow="Why people choose us"
-                  title={<>We no dey guess. We dey measure.</>}
-                  description="Anybody can quote a number. We look at your load, your roof and your routine, then design for the hot afternoon when everything starts at once."
+                  title={<>We check before we sell.</>}
+                  description="Anybody can quote a number. We look at your load, your space and your wiring first, then design for the hot afternoon when everything starts at once."
                 />
               </Reveal>
               <Reveal delay={0.1}>
@@ -470,15 +483,15 @@ export function HomePage() {
                   <img src="/images/solar-inverter-room.jpg" alt="Inverter and control equipment in an installation room" className="h-[240px] w-full object-cover" loading="lazy" />
                   <div className="absolute inset-0 bg-gradient-to-t from-brand-950/85 via-brand-950/10 to-transparent" />
                   <div className="absolute bottom-0 left-0 right-0 p-5 text-white">
-                    <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-sun-400">Our position</p>
-                    <p className="mt-1.5 font-display text-lg font-semibold leading-6">A solar system is an electrical installation first.</p>
+                    <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-sun-400">Our promise</p>
+                    <p className="mt-1.5 font-display text-lg font-semibold leading-6">Clear price. Neat work. We no dey disappear.</p>
                   </div>
                 </div>
               </Reveal>
               <Reveal delay={0.15}>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <Link to="/about"><Button variant="secondary" size="sm">How we work <ArrowRight className="h-3.5 w-3.5" /></Button></Link>
-                  <a href={whatsappLink()} target="_blank" rel="noreferrer"><Button variant="ghost" size="sm">Speak with us <ArrowUpRight className="h-3.5 w-3.5" /></Button></a>
+                  <a href={whatsappLink()} target="_blank" rel="noreferrer"><Button variant="ghost" size="sm">Talk to us <ArrowUpRight className="h-3.5 w-3.5" /></Button></a>
                 </div>
               </Reveal>
             </div>
@@ -494,33 +507,22 @@ export function HomePage() {
                   </div>
                 </Reveal>
               ))}
-              <Reveal delay={0.25} className="sm:col-span-2">
-                <div className="flex flex-col gap-4 rounded-2xl bg-brand-950 p-6 text-white sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-sun-400">Our promise</p>
-                    <p className="mt-1.5 text-sm font-semibold">No invented reviews. No fake certifications. No hidden charges.</p>
-                  </div>
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sun-rise text-brand-950">
-                    <ShieldCheck className="h-5 w-5" />
-                  </span>
-                </div>
-              </Reveal>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── Projects ───────────────────────────────────────── */}
+      {/* ── Proof: projects + reviews ──────────────────────── */}
       <section className="page-shell section-pad">
         <Reveal>
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <SectionHeading
-              eyebrow="Work wey we stand behind"
-              title={<>Real installations only.</>}
-              description="We publish a project after handover, with customer permission. Capacity, location and equipment shown — no stock photo pretending to be our work."
+              eyebrow="Our work & customer words"
+              title={<>Real jobs. Real people.</>}
+              description="We only show installations we have completed and reviews from customers with a job on record."
             />
             <Link to="/projects" className="shrink-0">
-              <Button variant="secondary" size="sm">View gallery <ArrowRight className="h-3.5 w-3.5" /></Button>
+              <Button variant="secondary" size="sm">See our work <ArrowRight className="h-3.5 w-3.5" /></Button>
             </Link>
           </div>
         </Reveal>
@@ -541,7 +543,7 @@ export function HomePage() {
                   )}
                 </div>
                 <div className="p-5">
-                  <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-brand-600">{project.propertyType ?? "Installation"}</p>
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-brand-600">{propertyLabel(project.propertyType)}</p>
                   <h3 className="mt-2 font-display text-lg font-semibold tracking-tight">{project.title}</h3>
                   <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
                     <MapPin className="h-3 w-3" />
@@ -557,42 +559,34 @@ export function HomePage() {
               <div className="relative min-h-[280px] overflow-hidden">
                 <img src="/images/solar-inverter-outdoor.jpg" alt="Solar inverter units beside a solar array" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
                 <div className="absolute inset-0 bg-gradient-to-t from-brand-950/80 to-transparent" />
-                <span className="absolute left-5 top-5 rounded-full border border-white/20 bg-brand-950/50 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.14em] text-white/85 backdrop-blur">Gallery opening soon</span>
+                <span className="absolute left-5 top-5 rounded-full border border-white/20 bg-brand-950/50 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.14em] text-white/85 backdrop-blur">Gallery updating</span>
               </div>
               <div className="flex flex-col justify-center p-7 sm:p-10">
                 <span className="inline-flex w-fit items-center gap-2 rounded-full bg-sun-500/15 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-sun-700">
                   <Sun className="h-3 w-3" /> No published project yet
                 </span>
-                <h3 className="mt-4 font-display text-2xl font-semibold tracking-tight">We no dey fake am.</h3>
+                <h3 className="mt-4 font-display text-2xl font-semibold tracking-tight">We are updating this gallery.</h3>
                 <p className="mt-3 text-sm leading-7 text-muted">
-                  We would rather show nothing than invent a project. As installations finish and customers approve, real stories with capacity and equipment will land here.
+                  We only publish a job after the customer agrees. Ask us on WhatsApp and we will show you recent
+                  work around you.
                 </p>
-                <div className="mt-6 flex flex-wrap gap-2">
-                  {["Residential", "Commercial", "Office", "Off-grid"].map((tag) => (
-                    <span key={tag} className="rounded-full border border-line bg-paper px-3 py-1.5 text-[10px] font-bold text-muted">{tag}</span>
-                  ))}
-                </div>
+                <a
+                  href={whatsappLink("Hello Drizz Solar, please show me recent installations around me.")}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-brand-700 link-underline"
+                >
+                  Ask for recent jobs <ArrowRight className="h-4 w-4" />
+                </a>
               </div>
             </div>
           </Reveal>
         )}
-      </section>
 
-      {/* ── Reviews ────────────────────────────────────────── */}
-      <section className="border-y border-line bg-white">
-        <div className="page-shell section-pad">
-          <Reveal>
-            <SectionHeading
-              eyebrow="Customer talk"
-              title={<>Real words, when we get them.</>}
-              description="Only reviews from customers with a project on record — and only after moderation. No invented five stars."
-              align="center"
-            />
-          </Reveal>
-          {reviews.isLoading ? (
-            <div className="mx-auto mt-10 max-w-2xl"><Skeleton className="h-48" /></div>
-          ) : reviews.data?.length ? (
-            <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {reviews.data?.length ? (
+          <div className="mt-12">
+            <h3 className="font-display text-xl font-semibold tracking-tight">What customers say</h3>
+            <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {reviews.data.slice(0, 3).map((review) => (
                 <Reveal key={review.id}>
                   <figure className="flex h-full flex-col rounded-2xl border border-line bg-paper p-6 transition hover:-translate-y-1 hover:shadow-soft">
@@ -607,65 +601,45 @@ export function HomePage() {
                 </Reveal>
               ))}
             </div>
-          ) : (
-            <Reveal className="mx-auto mt-10 max-w-3xl">
-              <div className="rounded-[1.75rem] border border-dashed border-brand-500/25 bg-paper px-6 py-10 text-center sm:px-12">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-sun-500/15 text-sun-600"><Quote className="h-5 w-5" /></div>
-                <h3 className="mt-5 font-display text-xl font-semibold tracking-tight">No verified review yet.</h3>
-                <p className="mx-auto mt-2 max-w-lg text-sm leading-7 text-muted">
-                  When customers finish a project and approve publication, their words will show here. If we have worked with you, we welcome your feedback.
-                </p>
-                <a href={whatsappLink("Hello Drizz Solar, I would like to share feedback about my installation.")} target="_blank" rel="noreferrer" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-brand-700 link-underline">
-                  Share feedback <ArrowRight className="h-4 w-4" />
-                </a>
-              </div>
-            </Reveal>
-          )}
-        </div>
+          </div>
+        ) : projects.data?.length ? (
+          <p className="mt-8 text-sm text-muted">
+            Customer reviews will appear here after a completed job.{" "}
+            <a href={whatsappLink("Hello Drizz Solar, can I hear from one of your customers?")} target="_blank" rel="noreferrer" className="font-bold text-brand-700 link-underline">
+              Ask us for a reference
+            </a>
+            .
+          </p>
+        ) : null}
       </section>
 
-      {/* ── Coverage + FAQ ─────────────────────────────────── */}
-      <section className="page-shell section-pad">
-        <div className="grid gap-14 lg:grid-cols-2 lg:gap-20">
-          <div>
-            <Reveal>
-              <SectionHeading
-                eyebrow="Where we dey work"
-                title={<>Lagos is home. Anywhere else, we check first.</>}
-                description="We confirm travel, logistics and support before accepting work outside Lagos. No vague nationwide promise."
-              />
-            </Reveal>
-            <Reveal delay={0.1}>
-              <div className="mt-8 flex items-center gap-3 rounded-2xl border border-line bg-white p-4">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-sun-rise text-brand-950"><MapPin className="h-4 w-4" /></span>
-                <div>
-                  <p className="text-xs font-bold">Based in Lagos, Nigeria</p>
-                  <p className="mt-0.5 text-[11px] text-muted">Site checks and installations by confirmed appointment.</p>
+      {/* ── Questions + coverage ───────────────────────────── */}
+      <section className="border-y border-line bg-white">
+        <div className="page-shell section-pad">
+          <div className="grid gap-14 lg:grid-cols-2 lg:gap-20">
+            <div>
+              <Reveal>
+                <SectionHeading
+                  eyebrow="Common questions"
+                  title={<>Straight answers.</>}
+                  description="The things people ask before they spend money. If we cannot answer today, we say so."
+                />
+              </Reveal>
+              <Reveal delay={0.1}>
+                <div className="mt-8 rounded-2xl border border-line bg-canvas p-5">
+                  <p className="flex items-center gap-2 text-xs font-bold"><MapPin className="h-4 w-4 text-brand-700" /> We work in Lagos</p>
+                  <p className="mt-2 text-[11px] leading-5 text-muted">
+                    {COVERAGE.slice(0, 6).join(" · ")}. Other states by arrangement.
+                  </p>
                 </div>
-              </div>
-            </Reveal>
-            <div className="mt-6 grid grid-cols-2 gap-x-6">
-              {COVERAGE.map((area, index) => (
-                <Reveal key={area} delay={index * 0.03}>
-                  <div className="flex items-center justify-between gap-3 border-b border-line py-4 text-xs">
-                    <span className="font-semibold">{area}</span>
-                    <span className="text-[9px] tabular text-muted">{String(index + 1).padStart(2, "0")}</span>
-                  </div>
-                </Reveal>
-              ))}
+              </Reveal>
+              <Link to="/faq" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-brand-700 link-underline">
+                See all questions <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
-          </div>
-
-          <div>
-            <Reveal>
-              <SectionHeading eyebrow="Questions wey people ask" title={<>Straight answers.</>} description="Sizing, battery, cost and installation. If we cannot answer today, we say so." />
+            <Reveal delay={0.08} className="mt-8 lg:mt-0">
+              <Accordion items={HOME_FAQS} />
             </Reveal>
-            <Reveal delay={0.08} className="mt-8">
-              <Accordion items={FAQS.slice(0, 5).map(({ question, answer }) => ({ question, answer }))} />
-            </Reveal>
-            <Link to="/faq" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-brand-700 link-underline">
-              Read all FAQs <ArrowRight className="h-4 w-4" />
-            </Link>
           </div>
         </div>
       </section>

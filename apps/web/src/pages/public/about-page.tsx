@@ -6,10 +6,10 @@ import { CtaBand, PageHero } from "@/components/site/page-hero";
 import { PROCESS, whatsappLink } from "@/lib/content";
 
 const principles = [
-  { icon: Gauge, title: "Measure first", text: "Load, hours, surge and site conditions come before a product recommendation." },
-  { icon: ShieldCheck, title: "Safe by design", text: "Protection, earthing, isolation and ventilation are part of the quote, not optional extras." },
-  { icon: HeartHandshake, title: "Say what is true", text: "No invented certification, no guaranteed runtime, no hidden paywall before you can pay." },
-  { icon: BatteryCharging, title: "Plan for later", text: "Where it makes sense, we choose an architecture that can grow without replacing everything." },
+  { icon: Gauge, title: "Check first", text: "We look at what you want to power, for how long, and what starts at the same time before we recommend anything." },
+  { icon: ShieldCheck, title: "Safe work", text: "Correct wiring, earthing and protection are part of the job, not extras you pay for later." },
+  { icon: HeartHandshake, title: "Tell the truth", text: "No fake certificate, no promise we cannot keep, and no surprise charge." },
+  { icon: BatteryCharging, title: "Leave room to grow", text: "Where it makes sense, we choose equipment you can add to later without starting over." },
 ];
 
 export function AboutPage() {
@@ -18,7 +18,7 @@ export function AboutPage() {
       <PageHero
         eyebrow="About us"
         title={<>Power wey you fit trust.</>}
-        description="Drizz Solar dey design and install inverter, battery and panel systems for Lagos homes and businesses. The work is practical, documented, and we stay reachable after handover."
+        description="Drizz Solar plans and installs solar, inverter and battery systems for Lagos homes, shops and offices. We keep the work clear and stay reachable after installation."
       />
       <section className="page-shell section-pad">
         <div className="grid gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
@@ -28,13 +28,16 @@ export function AboutPage() {
               <h2 className="display-md mt-4 text-balance">Steady light no suppose depend on guesswork.</h2>
               <div className="mt-6 space-y-5 text-sm leading-8 text-muted">
                 <p>
-                  Nigeria's energy reality is not a temporary inconvenience. Grid supply can be unpredictable, generator fuel is expensive and the wrong inverter or battery combination can fail exactly when you need it.
+                  Grid light can go anytime, generator fuel is costly, and the wrong inverter or battery can fail
+                  when you need it most.
                 </p>
                 <p>
-                  Many buyers are handed a system size based on a rough appliance count. We take a different route: understand the load, account for start-up current, calculate usable battery energy and check the site before committing to equipment.
+                  Many people are sold a system based on a rough count of appliances. We do it differently: we look
+                  at what you want to run, how long you need it, and how your place is wired before we choose equipment.
                 </p>
                 <p>
-                  This platform exists so that the entire journey — from the first calculation to warranty documents — stays clear for both the customer and the business.
+                  This platform keeps the whole journey clear — from the first estimate to your warranty documents —
+                  for you and for us.
                 </p>
               </div>
               <div className="mt-8 flex flex-wrap gap-3">
@@ -86,12 +89,12 @@ export function AboutPage() {
       <section className="page-shell section-pad">
         <div className="grid gap-12 lg:grid-cols-[0.75fr_1.25fr] lg:gap-20">
           <Reveal>
-            <p className="eyebrow">How the work go move</p>
-            <h2 className="display-md mt-4">Calm. Documented. Checked.</h2>
-            <p className="mt-4 text-sm leading-7 text-muted">Every project moves through the same stages, with customer sign-off at the end.</p>
+            <p className="eyebrow">How the work goes</p>
+            <h2 className="display-md mt-4">Simple. Clear. Checked.</h2>
+            <p className="mt-4 text-sm leading-7 text-muted">Every job follows the same steps, and we confirm with you at the end.</p>
             <div className="mt-8 rounded-2xl border border-line bg-canvas p-5">
               <p className="flex items-center gap-2 text-xs font-bold"><ShieldCheck className="h-4 w-4 text-brand-700" /> Customer records</p>
-              <p className="mt-2 text-[11px] leading-5 text-muted">Your quotations, payments, equipment records and warranties belong in your portal — not only in a chat thread.</p>
+              <p className="mt-2 text-[11px] leading-5 text-muted">Your estimates, payments, equipment records and warranties stay in your portal — not only inside a chat.</p>
             </div>
           </Reveal>
           <div className="space-y-0 border-t border-line">
@@ -135,7 +138,7 @@ export function AboutPage() {
           </Reveal>
         </div>
       </section>
-      <CtaBand title="Make we look at your real requirement." description="One short conversation and a site check pass any generic package." />
+      <CtaBand title="Make we look at what you really need." description="One short conversation and a check of your place beat any generic package." />
     </>
   );
 }

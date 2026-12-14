@@ -288,23 +288,51 @@ export const FAQS = [
 export const PROCESS = [
   {
     number: "01",
-    title: "Talk your load",
-    text: "Tell us what must run, for how long and all at once. Use the calculator or speak with our team.",
+    title: "Tell us what must stay on",
+    text: "Lights, fridge, TV, AC, computer — tell us what you want to power and for how long.",
   },
   {
     number: "02",
-    title: "Make we check the site",
-    text: "We check the supply, equipment location, mounting area, earthing and the practical installation route.",
+    title: "We check your place",
+    text: "We look at your wiring, your roof or space, and where the inverter and battery will stay.",
   },
   {
     number: "03",
-    title: "Quote wey clear",
-    text: "You receive an itemised proposal with valid dates, payment stages and what is included.",
+    title: "You get a clear quote",
+    text: "You see the equipment, the work and the payment stages before you pay anything.",
   },
   {
     number: "04",
-    title: "Install and hand over",
-    text: "We install, test under load and hand over the equipment records, warranty terms and operating guidance.",
+    title: "We install and test",
+    text: "We install neat, test everything, and show you how to use it. We stay reachable after.",
+  },
+];
+
+export const HOME_FAQS = [
+  {
+    question: "How much does a solar system cost?",
+    answer:
+      "It depends on what you want to power and for how long. Use the free estimate to see a price range, then we confirm after checking your place.",
+  },
+  {
+    question: "Will it run my AC and fridge?",
+    answer:
+      "Yes, if we size it for them. Tell us the appliances you want to run at the same time, and we will check the start-up load.",
+  },
+  {
+    question: "How long does installation take?",
+    answer:
+      "Most homes take one to three working days after the equipment arrives. Shops, offices and bigger jobs can take longer.",
+  },
+  {
+    question: "Can I pay small small?",
+    answer:
+      "Yes. Accepted jobs can be paid in stages. Your quote will show the deposit and the next payment.",
+  },
+  {
+    question: "Do you work outside Lagos?",
+    answer:
+      "Lagos is our home. We handle other states case by case after we confirm travel and support.",
   },
 ];
 
