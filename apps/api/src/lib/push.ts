@@ -1,15 +1,11 @@
-import { createRequire } from "node:module";
+import { sendNotification, setVapidDetails } from "web-push";
 import { env } from "../config/env.js";
 import { prisma } from "./prisma.js";
-
-// web-push is CommonJS. Import it through require so ESM builds load it correctly.
-const require = createRequire(import.meta.url);
-const webpush = require("web-push") as typeof import("web-push");
 
 export const pushConfigured = Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
 
 if (pushConfigured) {
-  webpush.setVapidDetails(env.VAPID_SUBJECT, env.VAPID_PUBLIC_KEY!, env.VAPID_PRIVATE_KEY!);
+  setVapidDetails(env.VAPID_SUBJECT, env.VAPID_PUBLIC_KEY!, env.VAPID_PRIVATE_KEY!);
 }
 
 export interface PushPayload {
@@ -40,7 +36,7 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
   await Promise.all(
     subscriptions.map(async (subscription) => {
       try {
-        await webpush.sendNotification(
+        await sendNotification(
           {
             endpoint: subscription.endpoint,
             keys: { p256dh: subscription.p256dh, auth: subscription.auth },

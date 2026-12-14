@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
-    "build": "dotenv -e ../../.env -- prisma generate && tsup src/server.ts --format esm --target node20 --out-dir dist --clean --sourcemap",
+    "build": "prisma generate && tsup",
     "typecheck": "tsc --noEmit",
     "prisma:generate": "dotenv -e ../../.env -- prisma generate",
     "prisma:migrate": "dotenv -e ../../.env -- prisma migrate dev",

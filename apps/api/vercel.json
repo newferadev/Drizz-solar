@@ -1,0 +1,8 @@
+{
+  "buildCommand": "pnpm build",
+  "functions": {
+    "api/*.js": {
+      "maxDuration": 60
+    }
+  }
+}
