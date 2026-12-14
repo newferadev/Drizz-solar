@@ -78,7 +78,7 @@ export function SiteHeader() {
         )}
       >
         <div className={cn("page-shell flex items-center justify-between gap-4 transition-all duration-300", scrolled ? "h-[68px]" : "h-[78px]")}>
-          <Logo />
+          <Logo hideTextOnMobile />
 
           <nav
             className="hidden items-center gap-1 rounded-full border border-line/80 bg-white/70 p-1.5 shadow-soft backdrop-blur-xl lg:flex"
@@ -155,7 +155,7 @@ export function SiteHeader() {
           >
             <div className="pointer-events-none absolute -right-24 top-10 h-72 w-72 rounded-full bg-sun-500/20 blur-3xl" />
             <div className="relative page-shell flex h-[78px] items-center justify-between">
-              <Logo light />
+              <Logo light hideTextOnMobile />
               <button
                 type="button"
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white"

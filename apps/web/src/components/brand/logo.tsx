@@ -12,7 +12,7 @@ export function LogoMark({ className }: { className?: string }) {
   const sun = `drizz-sun-${uid}`;
 
   return (
-    <span className={cn("relative inline-flex h-10 w-10 shrink-0 items-center justify-center", className)}>
+    <span className={cn("relative inline-flex h-12 w-12 shrink-0 items-center justify-center", className)}>
       <svg viewBox="0 0 64 64" className="h-full w-full" aria-hidden="true" focusable="false">
         <defs>
           <linearGradient id={sun} x1="0" y1="0" x2="0.35" y2="1">
@@ -51,15 +51,23 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-export function Logo({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
+export function Logo({
+  light = false,
+  compact = false,
+  hideTextOnMobile = false,
+}: {
+  light?: boolean;
+  compact?: boolean;
+  hideTextOnMobile?: boolean;
+}) {
   return (
-    <Link to="/" className="group inline-flex items-center gap-2.5" aria-label="Drizz Solar home">
+    <Link to="/" className="group inline-flex items-center gap-3" aria-label="Drizz Solar home">
       <LogoMark className="transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105" />
       {!compact ? (
-        <span className="flex flex-col leading-none">
+        <span className={cn("flex-col leading-none", hideTextOnMobile ? "hidden sm:flex" : "flex")}>
           <span
             className={cn(
-              "font-display text-[19px] font-semibold tracking-[-0.045em]",
+              "font-display text-[21px] font-semibold tracking-[-0.045em]",
               light ? "text-white" : "text-ink",
             )}
           >
@@ -70,7 +78,7 @@ export function Logo({ light = false, compact = false }: { light?: boolean; comp
           </span>
           <span
             className={cn(
-              "mt-[7px] flex items-center gap-1.5 text-[8px] font-extrabold uppercase tracking-[0.2em]",
+              "mt-2 flex items-center gap-1.5 text-[9px] font-extrabold uppercase tracking-[0.2em]",
               light ? "text-white/50" : "text-brand-700/75",
             )}
           >
