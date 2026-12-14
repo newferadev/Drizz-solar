@@ -15,6 +15,7 @@
     "typecheck": "pnpm --filter @solar/api typecheck && pnpm --filter @solar/web typecheck",
     "db:generate": "pnpm --filter @solar/api prisma:generate",
     "db:migrate": "pnpm --filter @solar/api prisma:migrate",
+    "db:deploy": "pnpm --filter @solar/api prisma:deploy",
     "db:push": "pnpm --filter @solar/api prisma:push",
     "db:seed": "pnpm --filter @solar/api prisma:seed",
     "db:studio": "pnpm --filter @solar/api prisma:studio",
