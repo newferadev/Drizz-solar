@@ -4,48 +4,23 @@ import { cn } from "@/lib/utils";
 
 /**
  * Drizz Solar mark.
- * A rising sun with a power bolt — "solar power that stays on". The tile uses a
- * teal gradient, the sun a warm amber gradient, and the bolt our deep brand teal.
+ * A rising sun with a power bolt — "solar power that stays on". No background
+ * tile, so the mark sits cleanly on any surface.
  */
 export function LogoMark({ className }: { className?: string }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const tile = `drizz-tile-${uid}`;
   const sun = `drizz-sun-${uid}`;
-  const gloss = `drizz-gloss-${uid}`;
 
   return (
-    <span className={cn("relative inline-flex h-10 w-10 shrink-0 rounded-[10px] shadow-teal", className)}>
+    <span className={cn("relative inline-flex h-10 w-10 shrink-0 items-center justify-center", className)}>
       <svg viewBox="0 0 64 64" className="h-full w-full" aria-hidden="true" focusable="false">
         <defs>
-          <linearGradient id={tile} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#12A28D" />
-            <stop offset="0.55" stopColor="#0A7C6E" />
-            <stop offset="1" stopColor="#064A40" />
-          </linearGradient>
           <linearGradient id={sun} x1="0" y1="0" x2="0.35" y2="1">
             <stop offset="0" stopColor="#FFE6A3" />
             <stop offset="0.45" stopColor="#FBB724" />
             <stop offset="1" stopColor="#F59E0B" />
           </linearGradient>
-          <radialGradient id={gloss} cx="0.28" cy="0.16" r="0.9">
-            <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.4" />
-            <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
-          </radialGradient>
         </defs>
-
-        <rect width="64" height="64" rx="16" fill={`url(#${tile})`} />
-        <rect width="64" height="64" rx="16" fill={`url(#${gloss})`} />
-        <rect
-          x="0.8"
-          y="0.8"
-          width="62.4"
-          height="62.4"
-          rx="15.2"
-          fill="none"
-          stroke="#FFFFFF"
-          strokeOpacity="0.16"
-          strokeWidth="1.6"
-        />
 
         {/* Sun rays */}
         <g stroke={`url(#${sun})`} strokeWidth="2.6" strokeLinecap="round" opacity="0.92">
