@@ -20,7 +20,7 @@ blocking), avoids CORS in the browser, and means the frontend needs no API URL.
 
 | File | Change |
 | --- | --- |
-| `package.json` | `heroku-postbuild` builds only the API; Node engine pinned to `24.x` |
+| `package.json` | `heroku-postbuild` builds only the API; `heroku-cleanup` regenerates the Prisma client after pruning; Node engine pinned to `24.x` |
 | `Procfile` | `release` runs Prisma migrations; `web` starts the bundled server |
 | `apps/web/vercel.json` | `/api/*` rewrite points at the Heroku app |
 | `apps/api/src/config/env.ts` | `TRUST_PROXY` env var (default `1`) |
@@ -115,10 +115,12 @@ Notes:
 - `WEB_URL` is used in verification/reset emails, Paystack callbacks, public
   quotation links and push notifications. It must be the public Vercel URL.
 - Do **not** set `API_PORT`; Heroku provides `PORT`.
-- Set `PNPM_SKIP_PRUNING=true` (see below). Heroku runs `prisma generate` during
-  the build and then prunes dev dependencies, which reinstalls `@prisma/client`
-  without the generated client and crashes the dyno with
-  `@prisma/client did not initialize yet`. Skipping the prune keeps it.
+- No special env var is needed for Prisma. Heroku's build step prunes and
+  re-links `@prisma/client` after `heroku-postbuild`, which wipes the generated
+  client and crashes the dyno with `@prisma/client did not initialize yet`.
+  The root `heroku-cleanup` script runs `prisma generate` **after** the prune to
+  restore the generated client. (`PNPM_SKIP_PRUNING=true` does not prevent the
+  prune, so it is not a fix.)
 
 ## 3. Deploy
 
@@ -127,8 +129,9 @@ git push heroku main
 ```
 
 The Node buildpack installs with pnpm, runs `heroku-postbuild`
-(`pnpm --filter @solar/api build`, which includes `prisma generate`), prunes dev
-dependencies, then runs the `release` command to apply migrations.
+(`pnpm --filter @solar/api build`), prunes dev dependencies, runs
+`heroku-cleanup` (`prisma generate` again, after the prune), then runs the
+`release` command to apply migrations.
 
 Check the build and logs:
 
@@ -198,7 +201,7 @@ rewrite destination and `API_URL` to `https://api.drizzsolar.ng`.
 | Symptom | Fix |
 | --- | --- |
 | Build fails on `tsup: not found` | Ensure `heroku-postbuild` exists and Heroku installed dev dependencies (it does by default) |
-| Dyno crashes: `@prisma/client did not initialize yet` | Set `PNPM_SKIP_PRUNING=true` and redeploy; Heroku's prune removes the generated client |
+| Dyno crashes: `@prisma/client did not initialize yet` | Ensure the root `heroku-cleanup` script runs `prisma generate` after pruning, and that `prisma` is a production dependency of `@solar/api` |
 | `P1001` / can't reach database | Add `sslmode=require`; for pooled providers use the pooled host for `DATABASE_URL` and the direct host for `DIRECT_URL` |
 | Login works but refresh logs you out | `VITE_API_URL` is set on Vercel, or `WEB_URL`/`CORS_ORIGINS` do not match the deployed web origin |
 | `429` for everyone at once | `TRUST_PROXY` is `1`; set it to `2` on Heroku |

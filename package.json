@@ -8,6 +8,7 @@
   },
   "scripts": {
     "heroku-postbuild": "pnpm --filter @solar/api build",
+    "heroku-cleanup": "pnpm --filter @solar/api exec prisma generate",
     "dev": "concurrently -n api,web -c green,cyan \"pnpm --filter @solar/api dev\" \"pnpm --filter @solar/web dev\"",
     "dev:web": "pnpm --filter @solar/web dev",
     "dev:api": "pnpm --filter @solar/api dev",
