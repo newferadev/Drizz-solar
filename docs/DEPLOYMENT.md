@@ -37,6 +37,12 @@ heroku create drizz-solar-api
 `drizz-solar-api` is the name used in `apps/web/vercel.json`. If you pick another
 name, update that one line in `apps/web/vercel.json` later.
 
+Heroku prints the public hostname after the first deploy. Newer apps get a
+suffixed host such as `drizz-solar-api-bee3f5e6ef1f.herokuapp.com`, and the
+unsuffixed `drizz-solar-api.herokuapp.com` will not serve the app. Run
+`heroku domains` and use that exact host everywhere: the Vercel rewrite,
+`API_URL`, and the Paystack webhook.
+
 Add a database. Skip this if you are reusing an existing Neon database.
 
 ```bash
@@ -71,7 +77,7 @@ secrets and service keys.
 ```bash
 heroku config:set \
   NODE_ENV=production \
-  API_URL="https://drizz-solar-api.herokuapp.com" \
+  API_URL="https://drizz-solar-api-bee3f5e6ef1f.herokuapp.com" \
   WEB_URL="https://your-web-domain.vercel.app" \
   CORS_ORIGINS="https://your-web-domain.vercel.app" \
   TRUST_PROXY=2 \
@@ -159,7 +165,18 @@ console after the first login.
    `VITE_API_URL`** if it exists. The frontend then uses the same-origin `/api`
    rewrite. A direct `https://...herokuapp.com/api` value would bypass the proxy
    and break refresh cookies in Safari and other third-party-cookie-blocking browsers.
-3. Redeploy the web project (a new commit, or "Redeploy" in Vercel).
+3. Redeploy the web project. Either push to the Git repository connected in
+   Vercel, or deploy from the repository root with the CLI:
+
+   ```bash
+   vercel link --project drizz-solar-web   # once, from the repo root
+   vercel deploy --prod
+   ```
+
+   Run the CLI from the monorepo root, not from `apps/web`, so the
+   `@solar/*` workspace packages resolve. The project's Root Directory must stay
+   `apps/web`. Connecting a Git repository with `vercel git connect` requires
+   admin or write access to that repository.
 4. After confirming the Heroku API works, delete or disconnect the old Vercel API
    project so only one API is live.
 
@@ -168,7 +185,7 @@ console after the first login.
 In the Paystack dashboard set the webhook to the Heroku API directly:
 
 ```text
-https://drizz-solar-api.herokuapp.com/api/payments/webhook
+https://drizz-solar-api-bee3f5e6ef1f.herokuapp.com/api/payments/webhook
 ```
 
 The callback/return URL is generated from `WEB_URL`, so no change is needed there.
@@ -176,7 +193,7 @@ The callback/return URL is generated from `WEB_URL`, so no change is needed ther
 ## 7. Verify
 
 ```bash
-curl https://drizz-solar-api.herokuapp.com/api/health
+curl https://drizz-solar-api-bee3f5e6ef1f.herokuapp.com/api/health
 curl https://your-web-domain.vercel.app/api/health
 ```
 
