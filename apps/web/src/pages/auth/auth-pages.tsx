@@ -109,7 +109,7 @@ export function LoginPage() {
         <span className="font-bold text-ink">New here?</span>{" "}<Link to="/register" className="font-semibold text-brand-700 hover:underline">Create a customer account</Link>. You can also request a quote without an account.
       </div>
       <div className="mt-6 flex items-center justify-center gap-2 text-[10px] text-muted">
-        <LockKeyhole className="h-3 w-3" /> Access tokens are short-lived. Refresh cookies are httpOnly.
+        <LockKeyhole className="h-3 w-3" /> Your sign-in is kept private and secure.
       </div>
     </AuthShell>
   );
@@ -137,7 +137,7 @@ export function RegisterPage() {
   };
 
   return (
-    <AuthShell title="Create your account." subtitle="Keep quotations, payments and installation records together. Email verification keeps your account secure.">
+    <AuthShell title="Create your account." subtitle="Keep quotations, payments and installation records together. Confirming your email keeps your account safe.">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="First name" htmlFor="register-first" error={errors.firstName?.message}>
@@ -234,7 +234,7 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <AuthShell title="Choose a new password." subtitle={token ? "Use a strong password you have not used elsewhere." : "This reset link is missing a token. Request a new link to continue."}>
+    <AuthShell title="Choose a new password." subtitle={token ? "Use a strong password you have not used elsewhere." : "This link is not complete. Please request a new reset link to continue."}>
       {done ? (
         <div className="rounded-2xl border border-line bg-canvas p-6">
           <CheckCircle2 className="h-8 w-8 text-brand-700" />
@@ -267,7 +267,7 @@ export function VerifyEmailPage() {
   useEffect(() => {
     if (!token) {
       setState("error");
-      setMessage("This verification link is missing a token.");
+      setMessage("This link is not complete. Please open the full link from your email.");
       return;
     }
     apiPost<{ user: SessionUser }>("/auth/verify-email", { token })
@@ -282,7 +282,7 @@ export function VerifyEmailPage() {
   }, [token, setUser]);
 
   return (
-    <AuthShell title={state === "success" ? "Email verified." : "Verifying your email."} subtitle="A verified email helps us protect your account and send important project notifications.">
+    <AuthShell title={state === "success" ? "Email verified." : "Verifying your email."} subtitle="A confirmed email helps us protect your account and send you important updates.">
       <div className="rounded-2xl border border-line bg-canvas p-7 text-center">
         {state === "loading" ? <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-brand-900 border-t-transparent" /> : null}
         {state === "success" ? <CheckCircle2 className="mx-auto h-10 w-10 text-brand-700" /> : null}

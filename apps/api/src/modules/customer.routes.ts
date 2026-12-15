@@ -1,10 +1,10 @@
 import { Router } from "express";
 import { z } from "zod";
-import { maintenanceSchema, reviewSchema, ticketSchema } from "@solar/validation";
+import { maintenanceSchema, marketplaceOrderSchema, reviewSchema, ticketSchema } from "@solar/validation";
 import { notifyAdmin, sendEmail } from "../emails/service.js";
 import { supportUpdateEmail } from "../emails/templates.js";
 import { reference } from "../lib/crypto.js";
-import { AppError, asyncHandler } from "../lib/http.js";
+import { AppError, asyncHandler, parsePagination } from "../lib/http.js";
 import { notifyAdmins, notifyUser } from "../lib/notifications.js";
 import { prisma } from "../lib/prisma.js";
 import { acceptQuotation } from "../lib/projects.js";
@@ -15,7 +15,7 @@ const router = Router();
 router.use(authenticate, requireRole("CUSTOMER"));
 
 const owns = (customerId: string, userId: string) => {
-  if (customerId !== userId) throw new AppError(404, "Record not found.", "NOT_FOUND");
+  if (customerId !== userId) throw new AppError(404, "We could not find that record.", "NOT_FOUND");
 };
 
 router.get(
@@ -376,7 +376,7 @@ router.patch(
   "/notifications/:id/read",
   asyncHandler(async (req, res) => {
     const notification = await prisma.notification.findUnique({ where: { id: req.params.id } });
-    if (!notification || notification.userId !== req.user!.id) throw new AppError(404, "Notification not found.");
+    if (!notification || notification.userId !== req.user!.id) throw new AppError(404, "We could not find that message.");
     await prisma.notification.update({ where: { id: notification.id }, data: { readAt: new Date() } });
     res.json({ data: { read: true } });
   }),
@@ -387,6 +387,18 @@ router.post(
   asyncHandler(async (req, res) => {
     await prisma.notification.updateMany({ where: { userId: req.user!.id, readAt: null }, data: { readAt: new Date() } });
     res.json({ data: { read: true } });
+  }),
+);
+
+router.get(
+  "/reviews",
+  asyncHandler(async (req, res) => {
+    const reviews = await prisma.review.findMany({
+      where: { customerId: req.user!.id },
+      orderBy: { createdAt: "desc" },
+      include: { project: { select: { title: true, reference: true } } },
+    });
+    res.json({ data: reviews });
   }),
 );
 
@@ -410,7 +422,152 @@ router.post(
         status: "PENDING",
       },
     });
+    await notifyUser({
+      userId: user.id,
+      type: "SYSTEM",
+      title: "Review received",
+      message: "Thank you. Our team will check your review before it appears on the website.",
+      link: "/portal/reviews",
+    });
     res.status(201).json({ data: review });
+  }),
+);
+
+router.get(
+  "/marketplace/products",
+  asyncHandler(async (req, res) => {
+    const { page, limit, skip } = parsePagination(req.query as Record<string, unknown>);
+    const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+    const category = typeof req.query.category === "string" && req.query.category !== "ALL" ? req.query.category : undefined;
+    const where = {
+      deletedAt: null,
+      active: true,
+      marketplace: true,
+      ...(category ? { category: category as "ACCESSORY" } : {}),
+      ...(search
+        ? {
+            OR: [
+              { name: { contains: search, mode: "insensitive" as const } },
+              { brand: { contains: search, mode: "insensitive" as const } },
+              { description: { contains: search, mode: "insensitive" as const } },
+            ],
+          }
+        : {}),
+    };
+    const [items, total] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: [{ category: "asc" }, { name: "asc" }],
+        select: {
+          id: true,
+          name: true,
+          brand: true,
+          category: true,
+          description: true,
+          price: true,
+          stockQuantity: true,
+          warrantyMonths: true,
+          imageUrl: true,
+        },
+      }),
+      prisma.product.count({ where }),
+    ]);
+    res.json({ data: { items, total, page, limit } });
+  }),
+);
+
+router.get(
+  "/marketplace/orders",
+  asyncHandler(async (req, res) => {
+    const orders = await prisma.marketplaceOrder.findMany({
+      where: { customerId: req.user!.id },
+      orderBy: { createdAt: "desc" },
+      include: { items: true },
+    });
+    res.json({ data: orders });
+  }),
+);
+
+router.post(
+  "/marketplace/orders",
+  validate(marketplaceOrderSchema),
+  asyncHandler(async (req, res) => {
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
+    const input = req.body as { items: Array<{ productId: string; quantity: number }>; customerName: string; phone: string; address: string; city: string; state: string; note?: string };
+
+    const merged = new Map<string, number>();
+    for (const item of input.items) {
+      merged.set(item.productId, (merged.get(item.productId) ?? 0) + item.quantity);
+    }
+
+    const order = await prisma.$transaction(async (tx) => {
+      const lines = [];
+      let total = 0;
+      for (const [productId, quantity] of merged) {
+        const product = await tx.product.findUnique({ where: { id: productId } });
+        if (!product || product.deletedAt || !product.active || !product.marketplace) {
+          throw new AppError(404, "One of the items in your cart is no longer for sale. Check your cart and try again.", "PRODUCT_UNAVAILABLE");
+        }
+        if (quantity > product.stockQuantity) {
+          throw new AppError(422, `Only ${product.stockQuantity} of ${product.name} is left in stock. Change the quantity and try again.`, "OUT_OF_STOCK");
+        }
+        const unitPrice = Number(product.price);
+        const lineTotal = unitPrice * quantity;
+        total += lineTotal;
+        lines.push({ productId: product.id, name: product.name, unitPrice, quantity, total: lineTotal });
+      }
+
+      const ref = reference("ORD");
+      const created = await tx.marketplaceOrder.create({
+        data: {
+          reference: ref,
+          customerId: user.id,
+          customerName: input.customerName,
+          phone: input.phone,
+          address: input.address,
+          city: input.city,
+          state: input.state,
+          note: input.note || null,
+          total,
+          items: { create: lines },
+        },
+        include: { items: true },
+      });
+
+      for (const line of lines) {
+        await tx.product.update({
+          where: { id: line.productId },
+          data: { stockQuantity: { decrement: line.quantity } },
+        });
+        await tx.inventoryMovement.create({
+          data: {
+            productId: line.productId,
+            type: "OUT",
+            quantity: line.quantity,
+            reason: `Marketplace order ${ref}`,
+            reference: ref,
+          },
+        });
+      }
+      return created;
+    });
+
+    await notifyUser({
+      userId: user.id,
+      type: "SYSTEM",
+      title: "Order received",
+      message: `We received order ${order.reference}. Our team will contact you to confirm delivery.`,
+      link: "/portal/marketplace",
+    });
+    await notifyAdmins({
+      type: "SYSTEM",
+      title: "New marketplace order",
+      message: `${order.reference} from ${input.customerName} in ${input.city}.`,
+      link: "/admin/orders",
+    });
+    res.status(201).json({ data: order });
   }),
 );
 

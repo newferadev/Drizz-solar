@@ -64,7 +64,7 @@ router.patch(
     const timeSlot = req.body.timeSlot ?? existing.timeSlot;
     if (scheduledDate && ["PENDING", "APPROVED", "RESCHEDULED"].includes(req.body.status ?? existing.status)) {
       const clash = await slotTaken(scheduledDate, timeSlot, existing.id);
-      if (clash) throw new AppError(409, "Another inspection already holds this slot.", "SLOT_TAKEN");
+      if (clash) throw new AppError(409, "Another visit is already booked for this time. Please choose a different time.", "SLOT_TAKEN");
     }
     const inspection = await prisma.inspection.update({
       where: { id: existing.id },

@@ -16,7 +16,7 @@ export const validateQuery =
   (schema: ZodTypeAny) => (req: Request, _res: Response, next: NextFunction) => {
     const result = schema.safeParse(req.query);
     if (!result.success) {
-      return next(new AppError(422, "Invalid filters.", "VALIDATION_ERROR", result.error.flatten()));
+      return next(new AppError(422, "Some filters are not correct. Please choose them again.", "VALIDATION_ERROR", result.error.flatten()));
     }
     req.query = result.data as Request["query"];
     next();

@@ -11,8 +11,8 @@ export const statusLabel = (status?: string | null) =>
 
 export const statusTone = (status?: string | null) => {
   const value = (status ?? "").toUpperCase();
-  if (["SUCCESS", "PAID", "ACCEPTED", "COMPLETED", "RESOLVED", "APPROVED", "CLOSED"].includes(value)) return "success";
-  if (["PENDING", "SENT", "IN_PROGRESS", "SCHEDULED", "PROCUREMENT", "INSTALLATION", "TESTING", "HANDOVER"].includes(value)) return "warning";
+  if (["SUCCESS", "PAID", "ACCEPTED", "COMPLETED", "RESOLVED", "APPROVED", "CLOSED", "DELIVERED"].includes(value)) return "success";
+  if (["PENDING", "SENT", "IN_PROGRESS", "SCHEDULED", "PROCUREMENT", "INSTALLATION", "TESTING", "HANDOVER", "CONFIRMED", "SHIPPED"].includes(value)) return "warning";
   if (["FAILED", "REJECTED", "CANCELLED", "OVERDUE", "SUSPENDED", "URGENT"].includes(value)) return "danger";
   return "neutral";
 };

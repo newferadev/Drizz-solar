@@ -18,6 +18,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@prisma/adapter-neon": "6.19.0",
     "@prisma/client": "^6.19.0",
     "@solar/shared": "workspace:*",
     "@solar/validation": "workspace:*",
@@ -31,9 +33,10 @@
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
     "pdfkit": "^0.15.2",
+    "prisma": "^6.19.0",
     "resend": "^4.0.1",
     "web-push": "^4.0.0",
-    "prisma": "^6.19.0",
+    "ws": "^8.23.2",
     "zod": "^3.24.1"
   },
   "devDependencies": {
@@ -46,6 +49,7 @@
     "@types/node": "^22.10.5",
     "@types/pdfkit": "^0.13.9",
     "@types/web-push": "^3.6.4",
+    "@types/ws": "^8.18.2",
     "dotenv-cli": "^8.0.0",
     "supertest": "^7.0.0",
     "tsup": "^8.3.5",

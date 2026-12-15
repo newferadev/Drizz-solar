@@ -50,6 +50,7 @@ router.post(
       warrantyMonths: z.coerce.number().int().min(0).max(240).optional(),
       imageUrl: z.string().url().optional(),
       supplierId: z.string().nullable().optional(),
+      marketplace: z.boolean().optional(),
     }),
   ),
   asyncHandler(async (req, res) => {
@@ -67,6 +68,7 @@ router.post(
         warrantyMonths: req.body.warrantyMonths,
         imageUrl: req.body.imageUrl,
         supplierId: req.body.supplierId || null,
+        marketplace: req.body.marketplace ?? true,
       },
     });
     await writeAudit({ actorId: req.user!.id, action: "product.create", entity: "Product", entityId: product.id });
@@ -88,6 +90,7 @@ router.patch(
       warrantyMonths: z.coerce.number().int().min(0).max(240).nullable().optional(),
       imageUrl: z.string().url().nullable().optional(),
       active: z.boolean().optional(),
+      marketplace: z.boolean().optional(),
     }),
   ),
   asyncHandler(async (req, res) => {
@@ -150,7 +153,7 @@ router.post(
     if (!product) throw new AppError(404, "Product not found.", "NOT_FOUND");
     const delta = req.body.type === "IN" ? req.body.quantity : req.body.type === "OUT" ? -req.body.quantity : req.body.quantity;
     if (product.stockQuantity + delta < 0) {
-      throw new AppError(422, "This movement would make stock negative.", "INVALID_STOCK");
+      throw new AppError(422, "There is not enough stock for this change. Check the quantity.", "INVALID_STOCK");
     }
     const movement = await prisma.$transaction(async (tx) => {
       const created = await tx.inventoryMovement.create({

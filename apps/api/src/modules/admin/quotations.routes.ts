@@ -141,7 +141,7 @@ router.patch(
     const existing = await prisma.quotation.findUnique({ where: { id: req.params.id }, include: { items: true } });
     if (!existing) throw new AppError(404, "Quotation not found.", "NOT_FOUND");
     if (["ACCEPTED", "REJECTED"].includes(existing.status)) {
-      throw new AppError(409, "An answered quotation cannot be edited.", "QUOTATION_LOCKED");
+      throw new AppError(409, "This quotation has already been answered. You can no longer change it.", "QUOTATION_LOCKED");
     }
     const input = req.body;
     const items = input.items ?? existing.items.map((item) => ({
@@ -280,10 +280,10 @@ router.post(
     if (!quotation) throw new AppError(404, "Quotation not found.", "NOT_FOUND");
     if (quotation.project) return res.json({ data: quotation.project });
     if (!quotation.customerId) {
-      throw new AppError(422, "Convert the enquiry to a customer before creating a project.", "NO_CUSTOMER");
+      throw new AppError(422, "Link this enquiry to a customer account first. Then you can create a project.", "NO_CUSTOMER");
     }
     const project = await prisma.$transaction((tx) => createProjectFromQuotation(tx, quotation.id, req.user!.id));
-    if (!project) throw new AppError(422, "Project could not be created.", "PROJECT_FAILED");
+    if (!project) throw new AppError(422, "We could not create the project. Please try again.", "PROJECT_FAILED");
     res.status(201).json({ data: project });
   }),
 );
@@ -311,7 +311,7 @@ router.post(
     const quotation = await prisma.quotation.findUnique({ where: { id: req.params.id } });
     if (!quotation) throw new AppError(404, "Quotation not found.", "NOT_FOUND");
     if (!["DRAFT", "SENT"].includes(quotation.status)) {
-      throw new AppError(409, "Only an open quotation can be cancelled.", "QUOTATION_LOCKED");
+      throw new AppError(409, "You can only cancel a quotation that is still open.", "QUOTATION_LOCKED");
     }
     await prisma.quotation.update({ where: { id: quotation.id }, data: { status: "CANCELLED" } });
     res.json({ data: { status: "CANCELLED" } });

@@ -8,6 +8,8 @@ import {
   MessageSquare,
   ReceiptText,
   ShieldCheck,
+  Star,
+  Store,
   Wrench,
 } from "lucide-react";
 import { DashboardShell, type NavGroup } from "@/components/dashboard/shell";
@@ -29,11 +31,16 @@ const groups: NavGroup[] = [
     ],
   },
   {
+    label: "Shop",
+    items: [{ to: "/portal/marketplace", label: "Marketplace", icon: Store }],
+  },
+  {
     label: "Aftercare",
     items: [
       { to: "/portal/support", label: "Support tickets", icon: LifeBuoy },
       { to: "/portal/maintenance", label: "Maintenance", icon: Wrench },
       { to: "/portal/warranties", label: "Warranties", icon: ShieldCheck },
+      { to: "/portal/reviews", label: "Reviews", icon: Star },
       { to: "/portal/notifications", label: "Notifications", icon: Bell },
     ],
   },

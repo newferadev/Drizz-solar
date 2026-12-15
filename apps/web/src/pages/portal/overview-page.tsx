@@ -157,12 +157,12 @@ export function PortalOverviewPage() {
             </div>
           ) : <p className="py-4 text-center text-[10px] text-muted">No payments yet.</p>}
         </SectionCard>
-        <SectionCard title="Your system, documented">
+        <SectionCard title="Your system details">
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sun-500/20 text-brand-900"><BatteryCharging className="h-4 w-4" /></span>
             <div>
               <p className="text-xs font-semibold">Equipment and warranty records</p>
-              <p className="mt-1 text-[10px] leading-5 text-muted">After handover, your inverter, battery, panel and serial details are stored in the portal. Warranty cover is based on the actual manufacturer terms.</p>
+              <p className="mt-1 text-[10px] leading-5 text-muted">After we hand over your system, your inverter, battery, panel and serial numbers are saved in your account. Warranty cover follows the maker's terms.</p>
               <Link to="/portal/warranties" className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-brand-800">View warranties <ArrowRight className="h-3 w-3" /></Link>
             </div>
           </div>

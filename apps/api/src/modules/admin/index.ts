@@ -8,6 +8,7 @@ import inspectionRoutes from "./inspections.routes.js";
 import projectRoutes from "./projects.routes.js";
 import billingRoutes from "./billing.routes.js";
 import catalogRoutes from "./catalog.routes.js";
+import orderRoutes from "./orders.routes.js";
 import supportRoutes from "./support.routes.js";
 import settingsRoutes from "./settings.routes.js";
 
@@ -21,6 +22,7 @@ router.use("/quotations", quotationRoutes);
 router.use("/inspections", inspectionRoutes);
 router.use("/projects", projectRoutes);
 router.use("/", billingRoutes);
+router.use("/", orderRoutes);
 router.use("/", catalogRoutes);
 router.use("/", supportRoutes);
 router.use("/settings", settingsRoutes);

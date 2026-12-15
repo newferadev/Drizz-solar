@@ -114,7 +114,7 @@ router.get(
     if (req.user!.role === "CUSTOMER" && payment.customerId !== req.user!.id) {
       throw new AppError(404, "Payment not found.", "NOT_FOUND");
     }
-    if (payment.status !== "SUCCESS") throw new AppError(409, "A receipt is only available for a successful payment.", "NOT_PAID");
+    if (payment.status !== "SUCCESS") throw new AppError(409, "You can download a receipt only after the payment goes through.", "NOT_PAID");
     const info = await business();
     const data: DocumentData = {
       kind: "Receipt",

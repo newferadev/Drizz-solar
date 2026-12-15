@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
+import { Pagination, ViewToggle, usePagination, useViewMode } from "@/components/ui/list-controls";
 import { CloudinaryUpload } from "@/components/upload/cloudinary-upload";
 import { apiGet, apiPost, apiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
@@ -50,6 +51,8 @@ export function PortalSupportPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const query = useQuery({ queryKey: ["portal-tickets"], queryFn: () => apiGet<Ticket[]>("/customer/tickets") });
   const projects = useQuery({ queryKey: ["portal-projects"], queryFn: () => apiGet<ProjectOption[]>("/customer/projects") });
+  const [mode, setMode] = useViewMode("portal-tickets", "list");
+  const pager = usePagination(query.data, 6);
 
   return (
     <div>
@@ -57,13 +60,14 @@ export function PortalSupportPage() {
         eyebrow="Aftercare"
         title="Support tickets"
         description="Report a fault, ask a question or follow an issue through to resolution."
-        actions={<Button size="sm" onClick={() => setNewOpen(true)}><Plus className="h-3.5 w-3.5" /> New ticket</Button>}
+        actions={<><ViewToggle mode={mode} onChange={setMode} /><Button size="sm" onClick={() => setNewOpen(true)}><Plus className="h-3.5 w-3.5" /> New ticket</Button></>}
       />
       {query.isLoading ? <Skeleton className="h-72" /> : query.isError ? <ErrorState onRetry={() => query.refetch()} /> : !query.data?.length ? (
-        <EmptyState title="No support tickets" description="If an inverter alarms, battery runtime drops or the system underperforms, open a ticket with as much detail as you can." actionLabel="Open a ticket" onAction={() => setNewOpen(true)} icon={LifeBuoy} />
+        <EmptyState title="No support tickets" description="If your inverter shows a warning, the battery runs out too fast or the system is not working well, open a ticket. Give us as much detail as you can." actionLabel="Open a ticket" onAction={() => setNewOpen(true)} icon={LifeBuoy} />
       ) : (
-        <div className="space-y-3">
-          {query.data.map((ticket) => (
+        <>
+        <div className={mode === "grid" ? "grid gap-3 lg:grid-cols-2" : "space-y-3"}>
+          {pager.pageItems.map((ticket) => (
             <button key={ticket.id} type="button" onClick={() => setSelected(ticket.id)} className="w-full rounded-2xl border border-line bg-white p-5 text-left transition hover:border-brand-900/25">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div><p className="text-[9px] font-bold uppercase tracking-wider text-brand-600">{ticket.reference} · {ticket.category.replaceAll("_", " ")}</p><h2 className="mt-1.5 font-display text-base font-semibold tracking-tight">{ticket.subject}</h2></div>
@@ -74,6 +78,8 @@ export function PortalSupportPage() {
             </button>
           ))}
         </div>
+        <Pagination page={pager.page} totalPages={pager.totalPages} total={pager.total} pageSize={pager.pageSize} onPageChange={pager.setPage} />
+        </>
       )}
       <NewTicketModal open={newOpen} onOpenChange={setNewOpen} projects={projects.data ?? []} onCreated={() => { queryClient.invalidateQueries({ queryKey: ["portal-tickets"] }); }} />
       <TicketDetailModal ticketId={selected} onClose={() => setSelected(null)} onChanged={() => queryClient.invalidateQueries({ queryKey: ["portal-tickets"] })} />
@@ -94,7 +100,7 @@ function NewTicketModal({ open, onOpenChange, projects, onCreated }: { open: boo
     setLoading(true);
     try {
       await apiPost("/customer/tickets", { ...form, projectId: form.projectId || null, attachments });
-      toast.success("Support ticket created.");
+      toast.success("Your support ticket is open. We will reply soon.");
       setForm({ category: "INVERTER", subject: "", description: "", projectId: "" });
       setAttachments([]);
       onCreated();
@@ -158,7 +164,7 @@ function TicketDetailModal({ ticketId, onClose, onChanged }: { ticketId: string 
       await query.refetch();
       queryClient.invalidateQueries({ queryKey: ["portal-tickets"] });
       onChanged();
-      toast.success("Reply sent.");
+      toast.success("Your reply was sent.");
     } catch (error) {
       toast.error(apiErrorMessage(error));
     } finally {
@@ -202,6 +208,7 @@ export function PortalMaintenancePage() {
   const [formError, setFormError] = useState<string | null>(null);
   const requests = useQuery({ queryKey: ["portal-maintenance"], queryFn: () => apiGet<Array<{ id: string; reference: string; type: string; description: string; status: string; preferredDate: string | null; createdAt: string; project: { title: string } | null }>>("/customer/maintenance") });
   const projects = useQuery({ queryKey: ["portal-projects"], queryFn: () => apiGet<ProjectOption[]>("/customer/projects") });
+  const pager = usePagination(requests.data, 5);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -255,8 +262,9 @@ export function PortalMaintenancePage() {
           {requests.isLoading ? <Skeleton className="h-48" /> : requests.isError ? <ErrorState onRetry={() => requests.refetch()} /> : !requests.data?.length ? (
             <EmptyState title="No maintenance requests" description="Your service requests and their status will appear here." icon={CalendarDays} />
           ) : (
+            <>
             <div className="space-y-3">
-              {requests.data.map((request) => (
+              {pager.pageItems.map((request) => (
                 <div key={request.id} className="rounded-2xl border border-line bg-white p-4">
                   <div className="flex items-start justify-between gap-3"><div><p className="text-[9px] font-bold uppercase tracking-wider text-brand-600">{request.reference}</p><p className="mt-1 text-xs font-semibold">{request.type}</p></div><StatusBadge status={request.status} /></div>
                   <p className="mt-2 text-[10px] leading-5 text-muted">{request.description}</p>
@@ -264,6 +272,8 @@ export function PortalMaintenancePage() {
                 </div>
               ))}
             </div>
+            <Pagination page={pager.page} totalPages={pager.totalPages} total={pager.total} pageSize={pager.pageSize} onPageChange={pager.setPage} />
+            </>
           )}
         </div>
       </div>
@@ -273,14 +283,17 @@ export function PortalMaintenancePage() {
 
 export function PortalWarrantiesPage() {
   const query = useQuery({ queryKey: ["portal-warranties"], queryFn: () => apiGet<Array<{ id: string; equipmentName: string; manufacturer: string; model: string | null; serialNumber: string | null; installedAt: string; expiresAt: string; warrantyMonths: number; terms: string; documentUrl: string | null; project: { title: string; reference: string } | null }>>("/customer/warranties") });
+  const [mode, setMode] = useViewMode("portal-warranties", "grid");
+  const pager = usePagination(query.data, 6);
   return (
     <div>
-      <DashboardPageHeader eyebrow="Aftercare" title="Warranties" description="Equipment cover is recorded against the actual manufacturer terms, model and serial number." />
+      <DashboardPageHeader eyebrow="Aftercare" title="Warranties" description="Warranty cover is saved with the real maker terms, model and serial number." actions={<ViewToggle mode={mode} onChange={setMode} />} />
       {query.isLoading ? <Skeleton className="h-72" /> : query.isError ? <ErrorState onRetry={() => query.refetch()} /> : !query.data?.length ? (
-        <EmptyState title="No warranty records yet" description="When equipment is installed and serial numbers are captured, the warranty details appear here." icon={ShieldCheck} />
+        <EmptyState title="No warranty records yet" description="When equipment is installed and we record the serial numbers, the warranty details appear here." icon={ShieldCheck} />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
-          {query.data.map((warranty) => {
+        <>
+        <div className={mode === "grid" ? "grid gap-3 md:grid-cols-2" : "space-y-3"}>
+          {pager.pageItems.map((warranty) => {
             const expired = new Date(warranty.expiresAt) < new Date();
             return (
               <div key={warranty.id} className="rounded-2xl border border-line bg-white p-5">
@@ -295,10 +308,12 @@ export function PortalWarrantiesPage() {
             );
           })}
         </div>
+        <Pagination page={pager.page} totalPages={pager.totalPages} total={pager.total} pageSize={pager.pageSize} onPageChange={pager.setPage} />
+        </>
       )}
       <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-line bg-white p-4 text-[10px] leading-5 text-muted">
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
-        Warranty cover follows the manufacturer's actual terms. Physical damage, water ingress, unauthorised repairs and normal wear are assessed separately.
+        Warranty cover follows the maker's terms. We check physical damage, water damage, repairs not approved by us and normal wear separately.
       </div>
     </div>
   );

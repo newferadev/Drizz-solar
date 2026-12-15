@@ -178,7 +178,7 @@ export const quotationEmail = (name: string, reference: string, total: number, u
       ["Estimated total", money(total)],
       ["Action", "Review and respond"],
     ])}
-    <p style="margin:0;">Final installation is subject to a technical site assessment.</p>`,
+    <p style="margin:0;">We confirm the final design after we check your site.</p>`,
     cta: { label: "Review quotation", url },
   }),
   text: `Your quotation ${reference} is ready. Total ${money(total)}. Review: ${url}`,
@@ -225,7 +225,7 @@ export const paymentEmail = (input: {
     preview: "Your payment is confirmed.",
     eyebrow: "Payment confirmed",
     title: "We received your payment.",
-    body: `<p style="margin:0 0 14px;">Thank you, ${input.name}. The transaction was verified on our server and added to your account.</p>
+    body: `<p style="margin:0 0 14px;">Thank you, ${input.name}. We have confirmed your payment and added it to your account.</p>
     ${panel([
       ["Reference", input.reference],
       ["Amount", money(input.amount)],

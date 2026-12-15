@@ -284,7 +284,7 @@ router.post(
     if (req.user!.role !== "ADMIN") throw new AppError(403, "Only an administrator can record a refund.", "FORBIDDEN");
     const payment = await prisma.payment.findUnique({ where: { id: req.params.id } });
     if (!payment) throw new AppError(404, "Payment not found.", "NOT_FOUND");
-    if (payment.status !== "SUCCESS") throw new AppError(409, "Only successful payments can be refunded.", "INVALID_STATUS");
+    if (payment.status !== "SUCCESS") throw new AppError(409, "You can only refund a payment that went through.", "INVALID_STATUS");
     const refunded = await prisma.payment.update({
       where: { id: payment.id },
       data: { status: "REFUNDED", metadata: { ...(payment.metadata as object), refundReason: req.body.reason } },

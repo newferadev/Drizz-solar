@@ -41,7 +41,7 @@ export async function enablePush(): Promise<PushState> {
   const { publicKey, enabled } = await apiGet<{ publicKey: string | null; enabled: boolean }>(
     "/notifications/push/public-key",
   );
-  if (!enabled || !publicKey) throw new Error("Push notifications are not set up on the server yet.");
+  if (!enabled || !publicKey) throw new Error("Alerts are not ready yet. Please try again later.");
 
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return permission === "denied" ? "denied" : "off";

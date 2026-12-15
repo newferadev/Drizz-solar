@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
+import { Pagination, ViewToggle, useViewMode } from "@/components/ui/list-controls";
 import { apiGet, apiPatch, apiPost, apiErrorMessage } from "@/lib/api";
 import { whatsappLink } from "@/lib/content";
 import { toast } from "sonner";
@@ -34,34 +35,40 @@ interface EnquiryDetail extends EnquiryListItem {
 const statuses = ["NEW", "CONTACTED", "INSPECTION_SCHEDULED", "INSPECTED", "QUOTATION_SENT", "ACCEPTED", "REJECTED", "CLOSED"];
 const priorities = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 
+const ENQUIRY_PAGE_SIZE = 10;
+
 export function AdminEnquiriesPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ALL");
   const [priority, setPriority] = useState("ALL");
+  const [page, setPage] = useState(1);
+  const [mode, setMode] = useViewMode("admin-enquiries", "list");
   const query = useQuery({
-    queryKey: ["admin-enquiries", search, status, priority],
+    queryKey: ["admin-enquiries", search, status, priority, page],
     queryFn: () => {
-      const params = new URLSearchParams({ limit: "50" });
+      const params = new URLSearchParams({ limit: String(ENQUIRY_PAGE_SIZE), page: String(page) });
       if (search) params.set("search", search);
       if (status !== "ALL") params.set("status", status);
       if (priority !== "ALL") params.set("priority", priority);
       return apiGet<{ items: EnquiryListItem[]; total: number }>(`/admin/enquiries?${params.toString()}`);
     },
   });
+  const total = query.data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / ENQUIRY_PAGE_SIZE));
 
   return (
     <div>
-      <DashboardPageHeader eyebrow="Sales" title="Enquiries" description="Every website, calculator and contact request. Respond quickly, then move the record forward." />
+      <DashboardPageHeader eyebrow="Sales" title="Enquiries" description="Every website, calculator and contact request. Respond quickly, then move the record forward." actions={<ViewToggle mode={mode} onChange={setMode} />} />
       <div className="mb-4 flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
-          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search reference, name, email, phone or city" className="h-9 pl-9 text-xs" />
+          <Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search reference, name, email, phone or city" className="h-9 pl-9 text-xs" />
         </div>
-        <Select value={status} onChange={(event) => setStatus(event.target.value)} className="h-9 text-xs sm:w-44">
+        <Select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className="h-9 text-xs sm:w-44">
           <option value="ALL">All statuses</option>
           {statuses.map((item) => <option key={item} value={item}>{item.replaceAll("_", " ")}</option>)}
         </Select>
-        <Select value={priority} onChange={(event) => setPriority(event.target.value)} className="h-9 text-xs sm:w-36">
+        <Select value={priority} onChange={(event) => { setPriority(event.target.value); setPage(1); }} className="h-9 text-xs sm:w-36">
           <option value="ALL">All priority</option>
           {priorities.map((item) => <option key={item} value={item}>{item}</option>)}
         </Select>
@@ -70,23 +77,39 @@ export function AdminEnquiriesPage() {
       {query.isLoading ? <Skeleton className="h-80" /> : query.isError ? <ErrorState onRetry={() => query.refetch()} /> : !query.data?.items.length ? (
         <EmptyState title="No enquiries match" description="Change the filters or wait for the next website enquiry." icon={FileText} />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-line bg-white">
-          <div className="hidden grid-cols-[1.1fr_1.4fr_0.7fr_0.6fr_1fr_0.5fr] gap-3 border-b border-line bg-canvas px-5 py-3 text-[8px] font-bold uppercase tracking-[0.14em] text-muted lg:grid">
-            <span>Reference</span><span>Customer</span><span>Location</span><span>Status</span><span>Received</span><span />
-          </div>
-          {query.data.items.map((enquiry) => (
-            <Link key={enquiry.id} to={`/admin/enquiries/${enquiry.id}`} className="grid gap-2 border-b border-line px-5 py-3.5 transition last:border-0 hover:bg-canvas lg:grid-cols-[1.1fr_1.4fr_0.7fr_0.6fr_1fr_0.5fr] lg:items-center lg:gap-3">
-              <div><p className="text-[10px] font-bold">{enquiry.reference}</p><p className="mt-0.5 text-[9px] text-muted">{enquiry.priority.toLowerCase()} priority</p></div>
-              <div><p className="text-[11px] font-semibold">{enquiry.name}</p><p className="mt-0.5 text-[9px] text-muted">{enquiry.email}</p></div>
-              <p className="text-[10px] text-muted">{enquiry.city}, {enquiry.state}</p>
-              <StatusBadge status={enquiry.status} />
-              <div><p className="text-[10px] text-muted">{formatDate(enquiry.createdAt)}</p><p className="mt-0.5 text-[9px] text-muted">{enquiry._count.quotations} quote(s) · {enquiry._count.inspections} visit(s)</p></div>
-              <div className="flex justify-end"><ArrowUpRight className="h-3.5 w-3.5 text-muted/40" /></div>
-            </Link>
-          ))}
-        </div>
+        <>
+          {mode === "list" ? (
+            <div className="overflow-hidden rounded-2xl border border-line bg-white">
+              <div className="hidden grid-cols-[1.1fr_1.4fr_0.7fr_0.6fr_1fr_0.5fr] gap-3 border-b border-line bg-canvas px-5 py-3 text-[8px] font-bold uppercase tracking-[0.14em] text-muted lg:grid">
+                <span>Reference</span><span>Customer</span><span>Location</span><span>Status</span><span>Received</span><span />
+              </div>
+              {query.data.items.map((enquiry) => (
+                <Link key={enquiry.id} to={`/admin/enquiries/${enquiry.id}`} className="grid gap-2 border-b border-line px-5 py-3.5 transition last:border-0 hover:bg-canvas lg:grid-cols-[1.1fr_1.4fr_0.7fr_0.6fr_1fr_0.5fr] lg:items-center lg:gap-3">
+                  <div><p className="text-[10px] font-bold">{enquiry.reference}</p><p className="mt-0.5 text-[9px] text-muted">{enquiry.priority.toLowerCase()} priority</p></div>
+                  <div><p className="text-[11px] font-semibold">{enquiry.name}</p><p className="mt-0.5 text-[9px] text-muted">{enquiry.email}</p></div>
+                  <p className="text-[10px] text-muted">{enquiry.city}, {enquiry.state}</p>
+                  <StatusBadge status={enquiry.status} />
+                  <div><p className="text-[10px] text-muted">{formatDate(enquiry.createdAt)}</p><p className="mt-0.5 text-[9px] text-muted">{enquiry._count.quotations} quote(s) · {enquiry._count.inspections} visit(s)</p></div>
+                  <div className="flex justify-end"><ArrowUpRight className="h-3.5 w-3.5 text-muted/40" /></div>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {query.data.items.map((enquiry) => (
+                <Link key={enquiry.id} to={`/admin/enquiries/${enquiry.id}`} className="rounded-2xl border border-line bg-white p-5 transition hover:border-brand-900/25">
+                  <div className="flex items-start justify-between gap-2"><p className="text-[9px] font-bold uppercase tracking-wider text-brand-600">{enquiry.reference}</p><StatusBadge status={enquiry.status} /></div>
+                  <h2 className="mt-2 font-display text-base font-semibold tracking-tight">{enquiry.name}</h2>
+                  <p className="mt-1 text-[10px] text-muted">{enquiry.email}</p>
+                  <p className="mt-1 text-[10px] text-muted">{enquiry.city}, {enquiry.state}</p>
+                  <p className="mt-2 text-[9px] text-muted">{formatDate(enquiry.createdAt)} · {enquiry._count.quotations} quote(s) · {enquiry._count.inspections} visit(s)</p>
+                </Link>
+              ))}
+            </div>
+          )}
+          <Pagination page={page} totalPages={totalPages} total={total} pageSize={ENQUIRY_PAGE_SIZE} onPageChange={setPage} />
+        </>
       )}
-      {query.data ? <p className="mt-3 text-[10px] text-muted">{query.data.total} enqu{query.data.total === 1 ? "iry" : "iries"} found</p> : null}
     </div>
   );
 }
@@ -108,7 +131,7 @@ export function AdminEnquiryDetailPage() {
     mutationFn: () => apiPost<{ userId: string; temporaryPassword?: string; existing?: boolean }>(`/admin/enquiries/${id}/convert-customer`),
     onSuccess: (data) => {
       if (data.temporaryPassword) {
-        toast.success("Customer account created.", { description: `Temporary password: ${data.temporaryPassword} — share securely.` });
+        toast.success("Customer account created.", { description: `Temporary password: ${data.temporaryPassword}. Share it with the customer in a safe way.` });
       } else toast.success("Enquiry linked to an existing customer.");
       queryClient.invalidateQueries({ queryKey: ["admin-enquiry", id] });
     },
@@ -172,9 +195,9 @@ export function AdminEnquiryDetailPage() {
             {error ? <p className="mt-2 text-[10px] text-red-600">{error}</p> : null}
           </SectionCard>
           <SectionCard title="Customer record">
-            <p className="text-[10px] leading-5 text-muted">Convert this enquiry into a customer account to send quotations into the portal, create projects and take payments.</p>
-            {enquiry.userId ? <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-[10px] font-semibold text-emerald-800">Linked to a customer account.</div> : <Button size="sm" variant="secondary" className="mt-3 w-full" loading={convert.isPending} onClick={() => convert.mutate()}><UserPlus className="h-3.5 w-3.5" /> Convert to customer</Button>}
-            {convert.data?.temporaryPassword ? <p className="mt-2 break-all rounded-lg bg-canvas p-2 text-[9px] text-muted">Temporary password: <strong>{convert.data.temporaryPassword}</strong>. Share it securely; the customer is also sent a reset link.</p> : null}
+            <p className="text-[10px] leading-5 text-muted">Create a customer account from this enquiry so the customer can see quotations, track projects and pay online.</p>
+            {enquiry.userId ? <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-[10px] font-semibold text-emerald-800">Linked to a customer account.</div> : <Button size="sm" variant="secondary" className="mt-3 w-full" loading={convert.isPending} onClick={() => convert.mutate()}><UserPlus className="h-3.5 w-3.5" /> Create customer account</Button>}
+            {convert.data?.temporaryPassword ? <p className="mt-2 break-all rounded-lg bg-canvas p-2 text-[9px] text-muted">Temporary password: <strong>{convert.data.temporaryPassword}</strong>. Share it safely. We also sent the customer a link to set their own password.</p> : null}
           </SectionCard>
           <SectionCard title="Next actions">
             <div className="space-y-2">

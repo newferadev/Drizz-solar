@@ -5,7 +5,7 @@ import { env } from "../config/env.js";
 import { AppError } from "../lib/http.js";
 
 export const notFound = (req: Request, res: Response) => {
-  res.status(404).json({ error: { message: `Route ${req.method} ${req.path} was not found.`, code: "NOT_FOUND" } });
+  res.status(404).json({ error: { message: "We could not find that page.", code: "NOT_FOUND" } });
 };
 
 export const errorHandler = (error: unknown, _req: Request, res: Response, _next: NextFunction) => {
@@ -17,17 +17,17 @@ export const errorHandler = (error: unknown, _req: Request, res: Response, _next
   }
   if (error instanceof ZodError) {
     res.status(422).json({
-      error: { message: "Please check the request.", code: "VALIDATION_ERROR", details: error.flatten() },
+      error: { message: "Some details are missing or not correct. Please check them and try again.", code: "VALIDATION_ERROR", details: error.flatten() },
     });
     return;
   }
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2002") {
-      res.status(409).json({ error: { message: "That record already exists.", code: "DUPLICATE" } });
+      res.status(409).json({ error: { message: "This already exists. You do not need to add it again.", code: "DUPLICATE" } });
       return;
     }
     if (error.code === "P2025") {
-      res.status(404).json({ error: { message: "The record was not found.", code: "NOT_FOUND" } });
+      res.status(404).json({ error: { message: "We could not find that item.", code: "NOT_FOUND" } });
       return;
     }
   }

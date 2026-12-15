@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
+import { Pagination, ViewToggle, useViewMode } from "@/components/ui/list-controls";
 import { CloudinaryUpload } from "@/components/upload/cloudinary-upload";
 import { apiGet, apiPatch, apiPost, apiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
@@ -34,29 +35,36 @@ interface ProjectDetail extends Omit<ProjectListItem, "_count"> {
 
 const statuses = ["APPROVED", "PAYMENT_PENDING", "PROCUREMENT", "INSTALLATION", "TESTING", "HANDOVER", "COMPLETED", "ON_HOLD", "CANCELLED"];
 
+const PROJECT_PAGE_SIZE = 9;
+
 export function AdminProjectsPage() {
   const [status, setStatus] = useState("ALL");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [mode, setMode] = useViewMode("admin-projects", "grid");
   const query = useQuery({
-    queryKey: ["admin-projects", status, search],
+    queryKey: ["admin-projects", status, search, page],
     queryFn: () => {
-      const params = new URLSearchParams({ limit: "50" });
+      const params = new URLSearchParams({ limit: String(PROJECT_PAGE_SIZE), page: String(page) });
       if (status !== "ALL") params.set("status", status);
       if (search) params.set("search", search);
       return apiGet<{ items: ProjectListItem[]; total: number }>(`/admin/projects?${params.toString()}`);
     },
   });
+  const total = query.data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / PROJECT_PAGE_SIZE));
   return (
     <div>
-      <DashboardPageHeader eyebrow="Delivery" title="Projects" description="Installation pipeline, milestones and site records." />
+      <DashboardPageHeader eyebrow="Delivery" title="Projects" description="Installation pipeline, milestones and site records." actions={<ViewToggle mode={mode} onChange={setMode} />} />
       <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-        <div className="relative flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search reference, title or customer" className="h-9 pl-9 text-xs" /></div>
-        <Select value={status} onChange={(event) => setStatus(event.target.value)} className="h-9 text-xs sm:w-48"><option value="ALL">All statuses</option>{statuses.map((item) => <option key={item} value={item}>{item.replaceAll("_", " ")}</option>)}</Select>
+        <div className="relative flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" /><Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search reference, title or customer" className="h-9 pl-9 text-xs" /></div>
+        <Select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className="h-9 text-xs sm:w-48"><option value="ALL">All statuses</option>{statuses.map((item) => <option key={item} value={item}>{item.replaceAll("_", " ")}</option>)}</Select>
       </div>
       {query.isLoading ? <Skeleton className="h-80" /> : query.isError ? <ErrorState onRetry={() => query.refetch()} /> : !query.data?.items.length ? (
         <EmptyState title="No projects" description="Accept a quotation to create a project automatically, or add one from a customer record." icon={UserCheck} />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <>
+        <div className={mode === "grid" ? "grid gap-3 md:grid-cols-2 xl:grid-cols-3" : "space-y-3"}>
           {query.data.items.map((project) => (
             <Link key={project.id} to={`/admin/projects/${project.id}`} className="group rounded-2xl border border-line bg-white p-5 transition hover:border-brand-900/25">
               <div className="flex items-start justify-between gap-3"><div><p className="text-[9px] font-bold uppercase tracking-wider text-brand-600">{project.reference}</p><h2 className="mt-1.5 font-display text-base font-semibold tracking-tight">{project.title}</h2></div><StatusBadge status={project.status} /></div>
@@ -67,6 +75,8 @@ export function AdminProjectsPage() {
             </Link>
           ))}
         </div>
+        <Pagination page={page} totalPages={totalPages} total={total} pageSize={PROJECT_PAGE_SIZE} onPageChange={setPage} />
+        </>
       )}
     </div>
   );
@@ -183,12 +193,12 @@ function EquipmentModal({ open, onOpenChange, projectId, onDone }: { open: boole
     } catch (err) { setError(apiErrorMessage(err)); } finally { setSaving(false); }
   };
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Add installed equipment" description="Model and serial number become the basis of the warranty record." size="md">
+    <Modal open={open} onOpenChange={onOpenChange} title="Add installed equipment" description="We use the model and serial number for the warranty record." size="md">
       <form onSubmit={submit} className="space-y-3">
         <Field label="Equipment name" htmlFor="eq-name"><Input id="eq-name" required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="e.g. 5 kW hybrid inverter" /></Field>
         <div className="grid gap-3 sm:grid-cols-2"><Field label="Manufacturer" htmlFor="eq-manufacturer"><Input id="eq-manufacturer" value={form.manufacturer} onChange={(event) => setForm({ ...form, manufacturer: event.target.value })} /></Field><Field label="Model" htmlFor="eq-model"><Input id="eq-model" value={form.model} onChange={(event) => setForm({ ...form, model: event.target.value })} /></Field></div>
         <div className="grid gap-3 sm:grid-cols-2"><Field label="Serial number" htmlFor="eq-serial"><Input id="eq-serial" value={form.serialNumber} onChange={(event) => setForm({ ...form, serialNumber: event.target.value })} /></Field><Field label="Quantity" htmlFor="eq-quantity"><Input id="eq-quantity" type="number" min={1} value={form.quantity} onChange={(event) => setForm({ ...form, quantity: Number(event.target.value) })} /></Field></div>
-        <Field label="Warranty months (optional)" htmlFor="eq-warranty" hint="Use the manufacturer's actual term. A warranty record is created when this is set."><Input id="eq-warranty" type="number" min={0} value={form.warrantyMonths} onChange={(event) => setForm({ ...form, warrantyMonths: Number(event.target.value) })} /></Field>
+        <Field label="Warranty months (optional)" htmlFor="eq-warranty" hint="Use the maker's real term. We create a warranty record when you fill this."><Input id="eq-warranty" type="number" min={0} value={form.warrantyMonths} onChange={(event) => setForm({ ...form, warrantyMonths: Number(event.target.value) })} /></Field>
         {error ? <p className="text-[10px] text-red-600">{error}</p> : null}
         <div className="flex justify-end gap-2 border-t border-line pt-3"><Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" loading={saving}>Add equipment</Button></div>
       </form>
@@ -203,7 +213,7 @@ function SignoffModal({ open, onOpenChange, projectId, onDone }: { open: boolean
     try { await apiPost(`/admin/projects/${projectId}/signoff`, { name, notes }); toast.success("Customer sign-off recorded."); onDone(); onOpenChange(false); } catch (err) { setError(apiErrorMessage(err)); } finally { setSaving(false); }
   };
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Record customer sign-off" description="This marks the project completed and stores the signing name." size="md">
+    <Modal open={open} onOpenChange={onOpenChange} title="Record customer sign-off" description="This marks the project as complete and saves the name of the person who signed." size="md">
       <form onSubmit={submit} className="space-y-3">
         <Field label="Signed off by" htmlFor="signoff-name"><Input id="signoff-name" required value={name} onChange={(event) => setName(event.target.value)} /></Field>
         <Field label="Handover notes" htmlFor="signoff-notes"><Textarea id="signoff-notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} /></Field>
@@ -221,7 +231,7 @@ function ExpenseModal({ open, onOpenChange, projectId, onDone }: { open: boolean
     try { await apiPost(`/admin/projects/${projectId}/expenses`, form); toast.success("Expense recorded."); onDone(); onOpenChange(false); setForm({ description: "", amount: 0 }); } catch (err) { setError(apiErrorMessage(err)); } finally { setSaving(false); }
   };
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Record a project expense" description="Track direct cost without exposing it to the customer portal." size="sm">
+    <Modal open={open} onOpenChange={onOpenChange} title="Record a project expense" description="Track the cost here. Customers cannot see this." size="sm">
       <form onSubmit={submit} className="space-y-3">
         <Field label="Description" htmlFor="expense-description"><Input id="expense-description" required value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></Field>
         <Field label="Amount (₦)" htmlFor="expense-amount"><Input id="expense-amount" type="number" min={1} required value={form.amount || ""} onChange={(event) => setForm({ ...form, amount: Number(event.target.value) })} /></Field>

@@ -62,7 +62,7 @@ export function AdminDashboardPage() {
       </div>
 
       <div className="mt-3 grid gap-4 lg:grid-cols-[1.35fr_0.65fr]">
-        <SectionCard title="Verified revenue" description="Successful payments over the last six months">
+        <SectionCard title="Confirmed revenue" description="Payments confirmed in the last six months">
           <div className="h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data.revenueSeries} margin={{ top: 10, right: 5, left: -20, bottom: 0 }}>

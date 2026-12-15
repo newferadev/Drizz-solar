@@ -44,9 +44,9 @@ export const SOLUTIONS: Solution[] = [
       "Homes replacing a noisy generator with a cleaner backup system",
     ],
     considerations: [
-      "Roof type, shading and available mounting area",
-      "Motor surge loads from pumps, air conditioners and refrigerators",
-      "Battery chemistry and usable depth of discharge",
+      "Roof type, shade and the space you have for panels",
+      "Start-up power for pumps, air conditioners and refrigerators",
+      "Battery type and how much power it can safely give",
       "Future expansion and a safe location for equipment",
     ],
     faqs: [
@@ -69,13 +69,13 @@ export const SOLUTIONS: Solution[] = [
       "Clear equipment records and maintenance planning",
     ],
     useCases: [
-      "Offices with servers, cooling and workstations",
+      "Offices with computers, cooling and workstations",
       "Clinics and diagnostic centres",
       "Retail spaces, salons and restaurants",
       "Schools, training centres and small production sites",
     ],
     considerations: [
-      "Three-phase supply and load balancing",
+      "Three-phase power and how loads are shared",
       "Start-up current from motors and compressors",
       "Operating hours and weekend load profile",
       "Metering, safety isolation and staff training",
@@ -106,10 +106,10 @@ export const SOLUTIONS: Solution[] = [
       "Installations where a single clean equipment location matters",
     ],
     considerations: [
-      "Compatible battery list and communication protocol",
-      "Continuous and surge output ratings",
-      "Generator input quality and sizing",
-      "Ventilation, earthing and surge protection",
+      "Batteries that work with the inverter and how they connect to it",
+      "Normal and start-up output limits",
+      "Generator power quality and size",
+      "Airflow, earthing and protection from power spikes",
     ],
     faqs: [
       { question: "What is the difference between hybrid and off-grid?", answer: "A hybrid system can use grid or generator input as well as solar and battery. An off-grid system is designed to operate without a utility supply." },
@@ -137,7 +137,7 @@ export const SOLUTIONS: Solution[] = [
     ],
     considerations: [
       "Daily and seasonal energy budget",
-      "Days of autonomy and battery reserve",
+      "How many days the battery must last without sun",
       "Panel mounting and theft protection",
       "Backup generator integration and maintenance access",
     ],
@@ -198,12 +198,12 @@ export const SOLUTIONS: Solution[] = [
     considerations: [
       "Inverter battery compatibility",
       "Age and condition of the existing bank",
-      "Charge and discharge limits",
+      "How fast the battery can charge and give power",
       "Location, fire safety and ventilation",
     ],
     faqs: [
       { question: "Can I add one battery to an existing bank?", answer: "Only when the model, age and condition are compatible and the inverter supports the new total. Otherwise a separate compatible bank is safer." },
-      { question: "Why does usable capacity differ from label capacity?", answer: "Batteries have depth-of-discharge limits and conversion losses. A 5 kWh battery does not deliver 5 kWh to your appliances." },
+      { question: "Why does usable capacity differ from label capacity?", answer: "Batteries cannot give out all the power written on the label. Some power is lost in use, and makers keep a reserve to protect the battery. A 5 kWh battery does not give your appliances a full 5 kWh." },
       { question: "Is lithium always better?", answer: "Lithium usually offers more usable capacity and life for the cost, but the right choice depends on budget, inverter compatibility and site conditions." },
     ],
   },
@@ -229,11 +229,11 @@ export const SOLUTIONS: Solution[] = [
       "Roof structure and waterproofing",
       "Shading from trees and nearby buildings",
       "Panel specification and warranty",
-      "DC cable protection and access for maintenance",
+      "Cable protection and easy access for maintenance",
     ],
     faqs: [
       { question: "Do panels need direct sunlight all day?", answer: "They need good light, not constant direct sun. Shading on part of an array can affect output, so we assess it during the site visit." },
-      { question: "Can panels be mounted on a flat roof?", answer: "Yes, with an appropriate tilted mounting structure and ballast or fixing design." },
+      { question: "Can panels be mounted on a flat roof?", answer: "Yes, with a tilted frame that is weighted or fixed down safely." },
       { question: "How much roof space do I need?", answer: "A typical 550W panel is roughly 2.3 m². Spacing, access and mounting type increase the real area required." },
     ],
   },
@@ -247,7 +247,7 @@ export const SOLUTIONS: Solution[] = [
     benefits: [
       "Fault diagnosis before parts replacement",
       "Safety checks on connections and protection",
-      "Performance review against the original design",
+      "Check how it performs against the original plan",
       "Maintenance records in your customer portal",
     ],
     useCases: [
@@ -259,7 +259,7 @@ export const SOLUTIONS: Solution[] = [
     considerations: [
       "Original installation details and equipment access",
       "Warranty terms and serial numbers",
-      "Battery age and cycle history",
+      "Battery age and how often it has been used",
       "Safe isolation before any repair",
     ],
     faqs: [
@@ -272,16 +272,16 @@ export const SOLUTIONS: Solution[] = [
 
 export const FAQS = [
   { category: "Sizing", question: "How do I know what inverter capacity I need?", answer: "Start with the appliances you must run at the same time, then account for start-up surge from motors and compressors. Our calculator gives a preliminary size; a site assessment confirms the final design." },
-  { category: "Sizing", question: "Why is daily energy different from connected load?", answer: "Connected load is the total wattage if every appliance ran at once. Daily energy adds time: a 100W television used for 5 hours consumes 0.5 kWh, while a 150W refrigerator cycles on and off through the day." },
-  { category: "Batteries", question: "How long will a battery run my appliances?", answer: "Usable battery energy divided by the load gives an approximate runtime. A 5 kWh lithium battery with 90% usable capacity and 92% inverter efficiency offers about 4.1 kWh at the output before other losses and age." },
+  { category: "Sizing", question: "Why is daily energy different from connected load?", answer: "Connected load is the total power if every appliance runs at once. Daily energy adds time. A 100W television used for 5 hours takes 0.5 kWh. A 150W refrigerator switches on and off through the day." },
+  { category: "Batteries", question: "How long will a battery run my appliances?", answer: "Divide the usable battery power by the load to get a rough run time. Example: a 5 kWh lithium battery with 90% usable capacity and 92% inverter efficiency gives about 4.1 kWh of output, before other losses and ageing." },
   { category: "Batteries", question: "Can I mix old and new batteries?", answer: "Mixing different ages, models or chemistries in one bank often causes imbalance and early failure. We check compatibility before recommending an addition." },
   { category: "Costs", question: "Why do solar quotes vary so much?", answer: "Equipment brand and model, battery chemistry, panel count, mounting, cable runs, protection, labour and warranty support all change the price. Compare what is included, not only the headline figure." },
-  { category: "Costs", question: "Do you offer payment stages?", answer: "Accepted projects can be paid in stages through the customer portal. The quotation states the deposit and milestone terms before you accept." },
+  { category: "Costs", question: "Do you offer payment stages?", answer: "You can pay for accepted projects in stages in your customer account. The quotation shows the deposit and payment stages before you accept." },
   { category: "Installation", question: "How long does installation take?", answer: "A straightforward residential installation often takes one to three working days after equipment is on site. Commercial sites, roof work and electrical upgrades can take longer." },
-  { category: "Installation", question: "Do I need a site inspection?", answer: "Yes for a final design. We confirm roof or mounting conditions, cable routes, earthing, load distribution and equipment location before committing to a build." },
+  { category: "Installation", question: "Do I need a site inspection?", answer: "Yes, for a final design. We check the roof or mounting space, cable routes, earthing, how power is shared and where the equipment will sit before we commit to the work." },
   { category: "Maintenance", question: "What maintenance does a solar system need?", answer: "Check for dust, shade growth, loose connections, alarms and reduced output. Follow the manufacturer's service schedule and keep the equipment area ventilated and dry." },
   { category: "Warranty", question: "What does warranty cover?", answer: "Cover depends on the manufacturer and the actual product. We record the model, serial number and manufacturer terms for the equipment you receive. Wear, physical damage and installation issues are assessed separately." },
-  { category: "Payments", question: "How are online payments verified?", answer: "Paystack sends a signed webhook to our server. We also verify the transaction directly with Paystack before updating an invoice. A browser redirect alone never marks a payment as successful." },
+  { category: "Payments", question: "How are online payments verified?", answer: "Paystack tells us about every payment. We also check the payment with Paystack ourselves before we update your invoice. Returning to our website alone never marks a payment as paid." },
   { category: "Service area", question: "Do you install outside Lagos?", answer: "We assess projects outside Lagos case by case. Travel, logistics and support arrangements are confirmed before a quotation is accepted." },
 ];
 

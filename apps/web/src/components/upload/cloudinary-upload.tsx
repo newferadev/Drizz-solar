@@ -42,7 +42,7 @@ export function CloudinaryUpload({
       const uploaded: string[] = [];
       for (const file of selected) {
         if (file.size > (signature.maxBytes ?? 20 * 1024 * 1024)) {
-          throw new Error(`${file.name} is larger than the upload limit.`);
+          throw new Error(`${file.name} is too large to upload.`);
         }
         const form = new FormData();
         form.append("file", file);
@@ -52,7 +52,7 @@ export function CloudinaryUpload({
         form.append("signature", signature.signature);
         const response = await fetch(signature.uploadUrl, { method: "POST", body: form });
         const json = (await response.json()) as { secure_url?: string; error?: { message?: string } };
-        if (!response.ok || !json.secure_url) throw new Error(json.error?.message ?? "Upload failed.");
+        if (!response.ok || !json.secure_url) throw new Error(json.error?.message ?? "We could not upload this file. Please try again.");
         uploaded.push(json.secure_url);
       }
       const next = [...urls, ...uploaded].slice(0, maxFiles);
@@ -79,7 +79,7 @@ export function CloudinaryUpload({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-muted">
           <Paperclip className="h-4 w-4" />
-          <span>{urls.length}/{maxFiles} file(s) attached</span>
+          <span>{urls.length} of {maxFiles} files attached</span>
         </div>
         <button
           type="button"
@@ -102,7 +102,7 @@ export function CloudinaryUpload({
         </div>
       ) : null}
       {error ? <p className="mt-2 text-[10px] text-red-600">{error}</p> : null}
-      <p className="mt-2 text-[9px] leading-4 text-muted/70">Files go directly to our configured storage provider. Do not upload sensitive card details.</p>
+      <p className="mt-2 text-[9px] leading-4 text-muted/70">Files go straight to our secure file storage. Do not upload card details or bank details.</p>
     </div>
   );
 }

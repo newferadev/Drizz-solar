@@ -44,9 +44,9 @@ export function PushToggle() {
     try {
       const next = await enablePush();
       setState(next);
-      if (next === "subscribed") toast.success("Notifications are on for this device.");
-      else if (next === "denied") toast.error("Your browser blocked notifications. Allow them in site settings.");
-      else toast.error("Permission was not granted.");
+      if (next === "subscribed") toast.success("Alerts are on for this device.");
+      else if (next === "denied") toast.error("Your browser blocked alerts. Allow alerts for this site in your browser settings.");
+      else toast.error("Alerts were not allowed. Please allow them in your browser.");
     } catch (error) {
       toast.error(apiErrorMessage(error));
     } finally {
@@ -58,7 +58,7 @@ export function PushToggle() {
     setBusy(true);
     try {
       setState(await disablePush());
-      toast.success("Notifications are off for this device.");
+      toast.success("Alerts are off for this device.");
     } catch (error) {
       toast.error(apiErrorMessage(error));
     } finally {
@@ -70,7 +70,7 @@ export function PushToggle() {
     setTesting(true);
     try {
       await apiPost("/notifications/push/test");
-      toast.success("Test sent. Check your phone or computer notification area.");
+      toast.success("Test alert sent. Check your phone or computer notifications.");
     } catch (error) {
       toast.error(apiErrorMessage(error));
     } finally {
@@ -82,7 +82,7 @@ export function PushToggle() {
 
   return (
     <SectionCard
-      title="Push notifications"
+      title="Alerts on your devices"
       action={
         <span className="flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wider text-brand-700">
           <Smartphone className="h-3 w-3" /> Any device
@@ -101,27 +101,27 @@ export function PushToggle() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold">
-            {on ? "On for this device" : state === "denied" ? "Blocked by your browser" : "Off for this device"}
+            {on ? "Alerts are on for this device" : state === "denied" ? "Blocked by your browser" : "Alerts are off for this device"}
           </p>
           <p className="mt-1 text-[10px] leading-5 text-muted">
-            Get alerts for new quotation, payment, project and support messages even when this website is closed.
+            Get a message when there is a new quotation, payment, project update or support reply. You will still get it when this website is closed.
             <br />
-            On iPhone, first add the site to your Home Screen, then open it from there to turn this on.
+            On iPhone, first add this site to your Home Screen. Then open it from there to turn alerts on.
           </p>
           {state === "denied" ? (
             <p className="mt-2 flex items-start gap-1.5 text-[10px] leading-5 text-amber-700">
               <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              Open your browser site settings and allow notifications for this site, then come back.
+              Open your browser settings and allow notifications for this site. Then come back here.
             </p>
           ) : null}
           <div className="mt-3 flex flex-wrap gap-2">
             {state === "subscribed" ? (
               <>
                 <Button size="sm" variant="secondary" loading={testing} onClick={() => void sendTest()}>
-                  <Send className="h-3.5 w-3.5" /> Send test
+                  <Send className="h-3.5 w-3.5" /> Send test alert
                 </Button>
                 <Button size="sm" variant="ghost" loading={busy} onClick={() => void turnOff()}>
-                  Turn off this device
+                  Turn off alerts on this device
                 </Button>
               </>
             ) : (
@@ -133,7 +133,7 @@ export function PushToggle() {
                 onClick={() => void turnOn()}
               >
                 <BellRing className="h-3.5 w-3.5" />
-                {state === "unsupported" ? "Not supported here" : "Turn on notifications"}
+                {state === "unsupported" ? "Not available on this browser" : "Turn on alerts"}
               </Button>
             )}
           </div>

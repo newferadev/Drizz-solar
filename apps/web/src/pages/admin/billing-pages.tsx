@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Label, Select, Textarea } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
+import { Pagination } from "@/components/ui/list-controls";
 import { apiGet, apiPatch, apiPost, apiErrorMessage, openProtectedPdf } from "@/lib/api";
 import { toast } from "sonner";
 
@@ -27,28 +28,33 @@ interface Invoice {
 
 interface CustomerOption { id: string; firstName: string; lastName: string; email: string }
 
+const PAYMENT_PAGE_SIZE = 10;
+
 export function AdminPaymentsPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ALL");
+  const [page, setPage] = useState(1);
   const [manualOpen, setManualOpen] = useState(false);
   const [refund, setRefund] = useState<Payment | null>(null);
   const query = useQuery({
-    queryKey: ["admin-payments", search, status],
+    queryKey: ["admin-payments", search, status, page],
     queryFn: () => {
-      const params = new URLSearchParams({ limit: "50" });
+      const params = new URLSearchParams({ limit: String(PAYMENT_PAGE_SIZE), page: String(page) });
       if (search) params.set("search", search);
       if (status !== "ALL") params.set("status", status);
       return apiGet<{ items: Payment[]; total: number }>(`/admin/payments?${params.toString()}`);
     },
   });
   const total = query.data?.items.filter((payment) => payment.status === "SUCCESS").reduce((sum, payment) => sum + payment.amount, 0) ?? 0;
+  const totalItems = query.data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAYMENT_PAGE_SIZE));
 
   return (
     <div>
-      <DashboardPageHeader eyebrow="Finance" title="Payments" description="Server-verified Paystack transactions and staff-recorded offline payments." actions={<Button size="sm" onClick={() => setManualOpen(true)}><Plus className="h-3.5 w-3.5" /> Record payment</Button>} />
+      <DashboardPageHeader eyebrow="Finance" title="Payments" description="Confirmed online payments and payments our staff recorded by hand." actions={<Button size="sm" onClick={() => setManualOpen(true)}><Plus className="h-3.5 w-3.5" /> Record payment</Button>} />
       <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-        <div className="relative flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search reference, customer or Paystack reference" className="h-9 pl-9 text-xs" /></div>
-        <Select value={status} onChange={(event) => setStatus(event.target.value)} className="h-9 text-xs sm:w-40">{[["ALL", "All statuses"], ["SUCCESS", "Successful"], ["PENDING", "Pending"], ["FAILED", "Failed"], ["REFUNDED", "Refunded"]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>
+        <div className="relative flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" /><Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search reference, customer or Paystack reference" className="h-9 pl-9 text-xs" /></div>
+        <Select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className="h-9 text-xs sm:w-40">{[["ALL", "All statuses"], ["SUCCESS", "Successful"], ["PENDING", "Pending"], ["FAILED", "Failed"], ["REFUNDED", "Refunded"]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>
       </div>
       <div className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-line bg-white p-3"><p className="text-[8px] font-bold uppercase tracking-wider text-muted">Shown revenue</p><p className="mt-1 font-display text-lg font-semibold tabular">{formatNaira(total)}</p></div>
@@ -56,7 +62,7 @@ export function AdminPaymentsPage() {
         <div className="rounded-xl border border-line bg-white p-3"><p className="text-[8px] font-bold uppercase tracking-wider text-muted">Successful</p><p className="mt-1 font-display text-lg font-semibold tabular">{query.data?.items.filter((item) => item.status === "SUCCESS").length ?? 0}</p></div>
         <div className="rounded-xl border border-line bg-white p-3"><p className="text-[8px] font-bold uppercase tracking-wider text-muted">Refunded</p><p className="mt-1 font-display text-lg font-semibold tabular">{query.data?.items.filter((item) => item.status === "REFUNDED").length ?? 0}</p></div>
       </div>
-      {query.isLoading ? <Skeleton className="h-80" /> : query.isError ? <ErrorState onRetry={() => query.refetch()} /> : !query.data?.items.length ? <EmptyState title="No payments yet" description="Paystack payments and manually recorded transfers will appear here." icon={WalletCards} /> : (
+      {query.isLoading ? <Skeleton className="h-80" /> : query.isError ? <ErrorState onRetry={() => query.refetch()} /> : !query.data?.items.length ? <EmptyState title="No payments yet" description="Online payments and bank transfers recorded by staff will appear here." icon={WalletCards} /> : (
         <div className="overflow-x-auto rounded-2xl border border-line bg-white">
           <div className="hidden min-w-[760px] grid-cols-[1.1fr_1.2fr_0.8fr_0.7fr_0.5fr] gap-3 border-b border-line bg-canvas px-5 py-3 text-[8px] font-bold uppercase tracking-[0.14em] text-muted md:grid"><span>Reference</span><span>Customer</span><span>Purpose</span><span>Date</span><span className="text-right">Amount</span></div>
           {query.data.items.map((payment) => (
@@ -70,6 +76,7 @@ export function AdminPaymentsPage() {
           ))}
         </div>
       )}
+      <Pagination page={page} totalPages={totalPages} total={totalItems} pageSize={PAYMENT_PAGE_SIZE} onPageChange={setPage} />
       <ManualPaymentModal open={manualOpen} onOpenChange={setManualOpen} onDone={() => query.refetch()} />
       <RefundModal payment={refund} onClose={() => setRefund(null)} onDone={() => query.refetch()} />
     </div>
@@ -89,7 +96,7 @@ function ManualPaymentModal({ open, onOpenChange, onDone }: { open: boolean; onO
     } catch (err) { setError(apiErrorMessage(err)); } finally { setSaving(false); }
   };
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Record an offline payment" description="Use this for a verified bank transfer or cash payment. It updates the linked invoice in a transaction." size="md">
+    <Modal open={open} onOpenChange={onOpenChange} title="Record a payment made by transfer or cash" description="Use this for a bank transfer or cash payment you have confirmed. It also updates the linked invoice." size="md">
       <form onSubmit={submit} className="space-y-3">
         <Field label="Customer" htmlFor="manual-customer"><Select id="manual-customer" required value={form.customerId} onChange={(event) => setForm({ ...form, customerId: event.target.value })}><option value="">Select customer</option>{customers.data?.items.map((customer) => <option key={customer.id} value={customer.id}>{customer.firstName} {customer.lastName} · {customer.email}</option>)}</Select></Field>
         <div className="grid gap-3 sm:grid-cols-2"><Field label="Amount (₦)" htmlFor="manual-amount"><Input id="manual-amount" type="number" min={1} required value={form.amount || ""} onChange={(event) => setForm({ ...form, amount: Number(event.target.value) })} /></Field><Field label="Purpose" htmlFor="manual-purpose"><Select id="manual-purpose" value={form.purpose} onChange={(event) => setForm({ ...form, purpose: event.target.value })}><option value="DEPOSIT">Deposit</option><option value="MILESTONE">Milestone</option><option value="FINAL">Final payment</option><option value="MAINTENANCE">Maintenance</option></Select></Field></div>
@@ -121,14 +128,23 @@ function RefundModal({ payment, onClose, onDone }: { payment: Payment | null; on
   );
 }
 
+const INVOICE_PAGE_SIZE = 10;
+
 export function AdminInvoicesPage() {
   const [status, setStatus] = useState("ALL");
+  const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
   const queryClient = useQueryClient();
   const query = useQuery({
-    queryKey: ["admin-invoices", status],
-    queryFn: () => apiGet<{ items: Invoice[]; total: number }>(`/admin/invoices?limit=50${status !== "ALL" ? `&status=${status}` : ""}`),
+    queryKey: ["admin-invoices", status, page],
+    queryFn: () => {
+      const params = new URLSearchParams({ limit: String(INVOICE_PAGE_SIZE), page: String(page) });
+      if (status !== "ALL") params.set("status", status);
+      return apiGet<{ items: Invoice[]; total: number }>(`/admin/invoices?${params.toString()}`);
+    },
   });
+  const totalItems = query.data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalItems / INVOICE_PAGE_SIZE));
   const changeStatus = useMutation({
     mutationFn: ({ id, value }: { id: string; value: string }) => apiPatch(`/admin/invoices/${id}`, { status: value }),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["admin-invoices"] }); toast.success("Invoice updated."); },
@@ -138,7 +154,7 @@ export function AdminInvoicesPage() {
   return (
     <div>
       <DashboardPageHeader eyebrow="Finance" title="Invoices" description="Issue invoices, track balances and download PDFs." actions={<Button size="sm" onClick={() => setCreateOpen(true)}><Plus className="h-3.5 w-3.5" /> New invoice</Button>} />
-      <div className="mb-4 flex justify-end"><Select value={status} onChange={(event) => setStatus(event.target.value)} className="h-9 w-44 text-xs">{["ALL", "DRAFT", "SENT", "PARTIALLY_PAID", "PAID", "OVERDUE", "VOID"].map((item) => <option key={item} value={item}>{item === "ALL" ? "All statuses" : item.replaceAll("_", " ")}</option>)}</Select></div>
+      <div className="mb-4 flex justify-end"><Select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className="h-9 w-44 text-xs">{["ALL", "DRAFT", "SENT", "PARTIALLY_PAID", "PAID", "OVERDUE", "VOID"].map((item) => <option key={item} value={item}>{item === "ALL" ? "All statuses" : item.replaceAll("_", " ")}</option>)}</Select></div>
       {query.isLoading ? <Skeleton className="h-80" /> : query.isError ? <ErrorState onRetry={() => query.refetch()} /> : !query.data?.items.length ? <EmptyState title="No invoices" description="Issue an invoice against a project or create one for a customer." actionLabel="New invoice" onAction={() => setCreateOpen(true)} icon={ReceiptText} /> : (
         <div className="overflow-hidden rounded-2xl border border-line bg-white">
           {query.data.items.map((invoice) => (
@@ -152,6 +168,7 @@ export function AdminInvoicesPage() {
           ))}
         </div>
       )}
+      <Pagination page={page} totalPages={totalPages} total={totalItems} pageSize={INVOICE_PAGE_SIZE} onPageChange={setPage} />
       <CreateInvoiceModal open={createOpen} onOpenChange={setCreateOpen} onDone={() => queryClient.invalidateQueries({ queryKey: ["admin-invoices"] })} />
     </div>
   );
@@ -172,7 +189,7 @@ function CreateInvoiceModal({ open, onOpenChange, onDone }: { open: boolean; onO
     } catch (err) { setError(apiErrorMessage(err)); } finally { setSaving(false); }
   };
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Create an invoice" description="Invoice totals are calculated on the server and linked to the customer." size="lg">
+    <Modal open={open} onOpenChange={onOpenChange} title="Create an invoice" description="We calculate the invoice totals and link the invoice to the customer." size="lg">
       <form onSubmit={submit} className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Customer" htmlFor="invoice-customer"><Select id="invoice-customer" required value={form.customerId} onChange={(event) => setForm({ ...form, customerId: event.target.value })}><option value="">Select customer</option>{customers.data?.items.map((customer) => <option key={customer.id} value={customer.id}>{customer.firstName} {customer.lastName} · {customer.email}</option>)}</Select></Field>

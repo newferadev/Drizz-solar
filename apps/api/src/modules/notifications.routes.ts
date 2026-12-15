@@ -36,7 +36,7 @@ router.post(
   "/push/subscribe",
   validate(subscribeSchema),
   asyncHandler(async (req, res) => {
-    if (!pushConfigured) throw new AppError(503, "Push notifications are not configured on the server.");
+    if (!pushConfigured) throw new AppError(503, "Phone and computer alerts are not ready yet. Please contact support.");
     const input = req.body as z.infer<typeof subscribeSchema>;
 
     await prisma.pushSubscription.upsert({
@@ -75,7 +75,7 @@ router.delete(
 router.post(
   "/push/test",
   asyncHandler(async (req, res) => {
-    if (!pushConfigured) throw new AppError(503, "Push notifications are not configured on the server.");
+    if (!pushConfigured) throw new AppError(503, "Phone and computer alerts are not ready yet. Please contact support.");
     const devices = await prisma.pushSubscription.count({ where: { userId: req.user!.id } });
     if (!devices) throw new AppError(400, "Turn on notifications on this device first.");
 
@@ -107,7 +107,7 @@ router.patch(
   "/:id/read",
   asyncHandler(async (req, res) => {
     const notification = await prisma.notification.findUnique({ where: { id: req.params.id } });
-    if (!notification || notification.userId !== req.user!.id) throw new AppError(404, "Notification not found.");
+    if (!notification || notification.userId !== req.user!.id) throw new AppError(404, "We could not find that message.");
     await prisma.notification.update({ where: { id: notification.id }, data: { readAt: new Date() } });
     res.json({ data: { read: true } });
   }),

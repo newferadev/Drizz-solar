@@ -11,7 +11,7 @@ router.post(
   authenticate,
   asyncHandler(async (req, res) => {
     if (!env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
-      throw new AppError(503, "File uploads are not configured yet.", "UPLOAD_NOT_CONFIGURED");
+      throw new AppError(503, "File upload is not ready yet. Please contact us for help.", "UPLOAD_NOT_CONFIGURED");
     }
     const timestamp = Math.floor(Date.now() / 1000);
     const folder = `${env.CLOUDINARY_UPLOAD_FOLDER}/${req.user!.role === "CUSTOMER" ? "customer" : "operations"}`;

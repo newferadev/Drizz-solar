@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Label, Select, Textarea } from "@/components/ui/field";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
+import { Pagination, ViewToggle, useViewMode } from "@/components/ui/list-controls";
 import { apiGet, apiPatch, apiPost, apiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -35,43 +36,65 @@ interface QuotationDetail extends QuotationList {
 
 const statuses = ["ALL", "DRAFT", "SENT", "ACCEPTED", "REJECTED", "EXPIRED", "CANCELLED"];
 
+const QUOTATION_PAGE_SIZE = 10;
+
 export function AdminQuotationsPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ALL");
+  const [page, setPage] = useState(1);
+  const [mode, setMode] = useViewMode("admin-quotations", "list");
   const query = useQuery({
-    queryKey: ["admin-quotations", search, status],
+    queryKey: ["admin-quotations", search, status, page],
     queryFn: () => {
-      const params = new URLSearchParams({ limit: "50" });
+      const params = new URLSearchParams({ limit: String(QUOTATION_PAGE_SIZE), page: String(page) });
       if (search) params.set("search", search);
       if (status !== "ALL") params.set("status", status);
       return apiGet<{ items: QuotationList[]; total: number }>(`/admin/quotations?${params.toString()}`);
     },
   });
+  const total = query.data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / QUOTATION_PAGE_SIZE));
   return (
     <div>
-      <DashboardPageHeader eyebrow="Sales" title="Quotations" description="Build itemised proposals, set payment terms and send a secure review link." actions={<Link to="/admin/quotations/new"><Button size="sm"><Plus className="h-3.5 w-3.5" /> New quotation</Button></Link>} />
+      <DashboardPageHeader eyebrow="Sales" title="Quotations" description="Build itemised proposals, set payment terms and send a secure review link." actions={<><ViewToggle mode={mode} onChange={setMode} /><Link to="/admin/quotations/new"><Button size="sm"><Plus className="h-3.5 w-3.5" /> New quotation</Button></Link></>} />
       <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-        <div className="relative flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search reference, title or customer" className="h-9 pl-9 text-xs" /></div>
-        <Select value={status} onChange={(event) => setStatus(event.target.value)} className="h-9 text-xs sm:w-44">{statuses.map((item) => <option key={item} value={item}>{item === "ALL" ? "All statuses" : item}</option>)}</Select>
+        <div className="relative flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" /><Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search reference, title or customer" className="h-9 pl-9 text-xs" /></div>
+        <Select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className="h-9 text-xs sm:w-44">{statuses.map((item) => <option key={item} value={item}>{item === "ALL" ? "All statuses" : item}</option>)}</Select>
       </div>
       {query.isLoading ? <Skeleton className="h-80" /> : query.isError ? <ErrorState onRetry={() => query.refetch()} /> : !query.data?.items.length ? (
         <EmptyState title="No quotations yet" description="Build a quotation from an enquiry or create one directly for a customer." actionLabel="New quotation" actionTo="/admin/quotations/new" icon={FileText} />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-line bg-white">
-          <div className="hidden grid-cols-[1.1fr_1.4fr_1fr_0.7fr_0.7fr_0.4fr] gap-3 border-b border-line bg-canvas px-5 py-3 text-[8px] font-bold uppercase tracking-[0.14em] text-muted lg:grid"><span>Reference</span><span>Proposal</span><span>Customer</span><span>Total</span><span>Status</span><span /></div>
-          {query.data.items.map((quotation) => (
-            <Link key={quotation.id} to={`/admin/quotations/${quotation.id}`} className="grid gap-2 border-b border-line px-5 py-3.5 transition last:border-0 hover:bg-canvas lg:grid-cols-[1.1fr_1.4fr_1fr_0.7fr_0.7fr_0.4fr] lg:items-center lg:gap-3">
-              <div><p className="text-[10px] font-bold">{quotation.reference}</p><p className="mt-0.5 text-[9px] text-muted">Valid {formatDate(quotation.validUntil)}</p></div>
-              <div><p className="text-[11px] font-semibold">{quotation.title}</p><p className="mt-0.5 text-[9px] text-muted">{quotation._count.items} items{quotation.enquiry ? ` · ${quotation.enquiry.reference}` : ""}</p></div>
-              <p className="text-[10px] text-muted">{quotation.customer ? `${quotation.customer.firstName} ${quotation.customer.lastName}` : quotation.enquiry?.name ?? "No customer linked"}</p>
-              <p className="text-[11px] font-bold tabular">{formatNaira(quotation.total)}</p>
-              <StatusBadge status={quotation.status} />
-              <ArrowUpRight className="hidden h-3.5 w-3.5 justify-self-end text-muted/40 lg:block" />
-            </Link>
-          ))}
-        </div>
+        <>
+          {mode === "list" ? (
+            <div className="overflow-hidden rounded-2xl border border-line bg-white">
+              <div className="hidden grid-cols-[1.1fr_1.4fr_1fr_0.7fr_0.7fr_0.4fr] gap-3 border-b border-line bg-canvas px-5 py-3 text-[8px] font-bold uppercase tracking-[0.14em] text-muted lg:grid"><span>Reference</span><span>Proposal</span><span>Customer</span><span>Total</span><span>Status</span><span /></div>
+              {query.data.items.map((quotation) => (
+                <Link key={quotation.id} to={`/admin/quotations/${quotation.id}`} className="grid gap-2 border-b border-line px-5 py-3.5 transition last:border-0 hover:bg-canvas lg:grid-cols-[1.1fr_1.4fr_1fr_0.7fr_0.7fr_0.4fr] lg:items-center lg:gap-3">
+                  <div><p className="text-[10px] font-bold">{quotation.reference}</p><p className="mt-0.5 text-[9px] text-muted">Valid {formatDate(quotation.validUntil)}</p></div>
+                  <div><p className="text-[11px] font-semibold">{quotation.title}</p><p className="mt-0.5 text-[9px] text-muted">{quotation._count.items} items{quotation.enquiry ? ` · ${quotation.enquiry.reference}` : ""}</p></div>
+                  <p className="text-[10px] text-muted">{quotation.customer ? `${quotation.customer.firstName} ${quotation.customer.lastName}` : quotation.enquiry?.name ?? "No customer linked"}</p>
+                  <p className="text-[11px] font-bold tabular">{formatNaira(quotation.total)}</p>
+                  <StatusBadge status={quotation.status} />
+                  <ArrowUpRight className="hidden h-3.5 w-3.5 justify-self-end text-muted/40 lg:block" />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {query.data.items.map((quotation) => (
+                <Link key={quotation.id} to={`/admin/quotations/${quotation.id}`} className="rounded-2xl border border-line bg-white p-5 transition hover:border-brand-900/25">
+                  <div className="flex items-start justify-between gap-2"><p className="text-[9px] font-bold uppercase tracking-wider text-brand-600">{quotation.reference}</p><StatusBadge status={quotation.status} /></div>
+                  <h2 className="mt-2 font-display text-base font-semibold tracking-tight">{quotation.title}</h2>
+                  <p className="mt-1 text-[10px] text-muted">{quotation.customer ? `${quotation.customer.firstName} ${quotation.customer.lastName}` : quotation.enquiry?.name ?? "No customer linked"}</p>
+                  <p className="mt-2 text-sm font-bold tabular">{formatNaira(quotation.total)}</p>
+                  <p className="mt-1 text-[9px] text-muted">Valid {formatDate(quotation.validUntil)} · {quotation._count.items} items</p>
+                </Link>
+              ))}
+            </div>
+          )}
+          <Pagination page={page} totalPages={totalPages} total={total} pageSize={QUOTATION_PAGE_SIZE} onPageChange={setPage} />
+        </>
       )}
-      <p className="mt-3 text-[10px] text-muted">{query.data?.total ?? 0} quotation(s)</p>
     </div>
   );
 }
@@ -149,7 +172,7 @@ export function AdminQuotationBuilderPage() {
         await apiPost(`/admin/quotations/${quotationId}/send`);
         toast.success("Quotation saved and sent.");
       } else {
-        toast.success(editing ? "Quotation updated." : "Quotation draft created.");
+        toast.success(editing ? "Quotation updated." : "Quotation saved as a draft.");
       }
       queryClient.invalidateQueries({ queryKey: ["admin-quotations"] });
       navigate(`/admin/quotations/${quotationId}`);
@@ -184,9 +207,9 @@ export function AdminQuotationBuilderPage() {
             <div className="grid gap-4">
               <Field label="Title" htmlFor="quote-title"><Input id="quote-title" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="e.g. 8 kW hybrid residential proposal" /></Field>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Customer" htmlFor="quote-customer" hint="Link a registered customer to deliver the quote into their portal.">
+                <Field label="Customer" htmlFor="quote-customer" hint="Choose a registered customer so the quote shows in their account.">
                   <Select id="quote-customer" value={form.customerId} onChange={(event) => setForm({ ...form, customerId: event.target.value })}>
-                    <option value="">{enquiry.data ? "Enquiry not yet converted" : "Select a customer"}</option>
+                    <option value="">{enquiry.data ? "Enquiry has no customer account yet" : "Select a customer"}</option>
                     {customers.data?.items.map((customer) => <option key={customer.id} value={customer.id}>{customer.firstName} {customer.lastName} · {customer.email}</option>)}
                   </Select>
                 </Field>
@@ -197,7 +220,7 @@ export function AdminQuotationBuilderPage() {
 
           <SectionCard title="Line items" action={<span className="text-[10px] text-muted">{items.length} lines</span>}>
             <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-              <Select value={selectedProduct} onChange={(event) => setSelectedProduct(event.target.value)} className="h-9 text-xs"><option value="">Choose from catalogue…</option>{products.data?.items.map((product) => <option key={product.id} value={product.id}>{product.name} · {formatNaira(product.price)}</option>)}</Select>
+              <Select value={selectedProduct} onChange={(event) => setSelectedProduct(event.target.value)} className="h-9 text-xs"><option value="">Choose from our products…</option>{products.data?.items.map((product) => <option key={product.id} value={product.id}>{product.name} · {formatNaira(product.price)}</option>)}</Select>
               <Button type="button" variant="secondary" size="sm" className="shrink-0" onClick={addCatalogProduct} disabled={!selectedProduct}><Plus className="h-3.5 w-3.5" /> Add</Button>
             </div>
             <div className="space-y-2">
@@ -235,7 +258,7 @@ export function AdminQuotationBuilderPage() {
             <Field label="Notes" htmlFor="quote-notes"><Textarea id="quote-notes" rows={4} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} placeholder="Assumptions, exclusions, validity notes…" /></Field>
           </SectionCard>
           {error ? <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-[10px] text-red-700">{error}</p> : null}
-          <p className="text-[9px] leading-4 text-muted">The customer receives a secure link by email. Accepting creates a project and deposit invoice when a customer account is linked.</p>
+          <p className="text-[9px] leading-4 text-muted">We email the customer a private link. When the customer accepts, we create a project and a deposit invoice if the customer has an account.</p>
         </div>
       </div>
     </div>
@@ -263,7 +286,7 @@ export function AdminQuotationDetailPage() {
 
   const copyLink = async () => {
     await navigator.clipboard.writeText(publicUrl);
-    toast.success("Secure quotation link copied.");
+    toast.success("Quotation link copied. Share it with your customer.");
   };
 
   return (
@@ -302,7 +325,7 @@ export function AdminQuotationDetailPage() {
             </div>
           </SectionCard>
           <SectionCard title="Customer">
-            {quote.customer ? <><DataRow label="Name" value={`${quote.customer.firstName} ${quote.customer.lastName}`} /><DataRow label="Email" value={quote.customer.email} /><DataRow label="Phone" value={quote.customer.phone} /></> : quote.enquiry ? <><DataRow label="Enquiry" value={quote.enquiry.reference} /><DataRow label="Name" value={quote.enquiry.name} /><DataRow label="Email" value={quote.enquiry.email} /><DataRow label="Phone" value={quote.enquiry.phone} /><p className="mt-3 rounded-lg bg-amber-50 p-2.5 text-[9px] leading-4 text-amber-800">Convert the enquiry to a customer to create a project and deposit invoice.</p></> : <p className="text-[10px] text-muted">No customer linked.</p>}
+            {quote.customer ? <><DataRow label="Name" value={`${quote.customer.firstName} ${quote.customer.lastName}`} /><DataRow label="Email" value={quote.customer.email} /><DataRow label="Phone" value={quote.customer.phone} /></> : quote.enquiry ? <><DataRow label="Enquiry" value={quote.enquiry.reference} /><DataRow label="Name" value={quote.enquiry.name} /><DataRow label="Email" value={quote.enquiry.email} /><DataRow label="Phone" value={quote.enquiry.phone} /><p className="mt-3 rounded-lg bg-amber-50 p-2.5 text-[9px] leading-4 text-amber-800">Create a customer account from this enquiry first. Then you can create a project and a deposit invoice.</p></> : <p className="text-[10px] text-muted">No customer linked.</p>}
           </SectionCard>
           {quote.project ? <SectionCard title="Project"><Link to={`/admin/projects/${quote.project.id}`} className="text-[11px] font-bold text-brand-700">{quote.project.reference} →</Link></SectionCard> : null}
         </div>

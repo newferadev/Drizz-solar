@@ -144,7 +144,7 @@ export function QuotePage() {
                 {quote.discount ? <div className="flex justify-between"><span className="text-muted">Discount</span><span className="font-semibold tabular">−{formatNaira(quote.discount)}</span></div> : null}
                 {quote.taxAmount ? <div className="flex justify-between"><span className="text-muted">Tax</span><span className="font-semibold tabular">{formatNaira(quote.taxAmount)}</span></div> : null}
                 <div className="flex justify-between border-t border-line pt-2 text-sm"><span className="font-bold">Total</span><span className="font-bold tabular">{formatNaira(quote.total)}</span></div>
-                <p className="text-[9px] leading-4 text-muted">Final design and pricing are subject to technical site assessment.</p>
+                <p className="text-[9px] leading-4 text-muted">We confirm the final design and price after we check your site.</p>
               </div>
             </div>
           </div>
@@ -161,7 +161,7 @@ export function QuotePage() {
             {open ? (
               <div className="rounded-2xl border border-brand-900/15 bg-brand-900 p-5 text-white">
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-sun-500">Your decision</p>
-                <p className="mt-2 text-xs leading-6 text-white/55">Accepting confirms the scope and payment terms. Final equipment is confirmed after site assessment.</p>
+                <p className="mt-2 text-xs leading-6 text-white/55">Accepting confirms the work and payment terms. We confirm the final equipment after we check your site.</p>
                 <div className="mt-4 space-y-2">
                   <Button variant="sun" className="w-full" onClick={() => { setError(null); setConfirm("accept"); }}>Accept quotation</Button>
                   <Button variant="outlineLight" className="w-full" onClick={() => { setError(null); setConfirm("reject"); }}>Decline</Button>

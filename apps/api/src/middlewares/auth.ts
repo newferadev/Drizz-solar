@@ -14,11 +14,11 @@ export const authenticate = async (req: Request, _res: Response, next: NextFunct
       where: { id: payload.sub, deletedAt: null, status: "ACTIVE" },
       select: { id: true, role: true, email: true, status: true },
     });
-    if (!user) throw new AppError(401, "Your session is no longer valid.", "UNAUTHENTICATED");
+    if (!user) throw new AppError(401, "Your sign-in has ended. Please sign in again.", "UNAUTHENTICATED");
     req.user = { id: user.id, role: user.role, email: user.email };
     next();
   } catch (error) {
-    next(error instanceof AppError ? error : new AppError(401, "Session expired. Please sign in again.", "UNAUTHENTICATED"));
+    next(error instanceof AppError ? error : new AppError(401, "Your sign-in has ended. Please sign in again.", "UNAUTHENTICATED"));
   }
 };
 

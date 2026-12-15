@@ -7,6 +7,7 @@ import { PushToggle } from "@/components/notifications/push-toggle";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
+import { Pagination, usePagination } from "@/components/ui/list-controls";
 import { apiGet, apiPatch, apiPost, apiErrorMessage } from "@/lib/api";
 import { useAuthStore, type SessionUser } from "@/stores/auth";
 import { toast } from "sonner";
@@ -25,6 +26,7 @@ interface Notification {
 export function PortalNotificationsPage() {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["portal-notifications"], queryFn: () => apiGet<Notification[]>("/notifications") });
+  const pager = usePagination(query.data, 10);
 
   const markRead = async (id: string) => {
     try {
@@ -38,7 +40,7 @@ export function PortalNotificationsPage() {
     try {
       await apiPost("/notifications/read-all");
       queryClient.invalidateQueries({ queryKey: ["portal-notifications"] });
-      toast.success("All notifications marked as read.");
+      toast.success("All messages are marked as read.");
     } catch (error) {
       toast.error(apiErrorMessage(error));
     }
@@ -57,7 +59,7 @@ export function PortalNotificationsPage() {
         <EmptyState title="Nothing new" description="Project updates, payments and support replies will appear here." icon={Bell} />
       ) : (
         <SectionCard noPadding>
-          {query.data.map((notification) => (
+          {pager.pageItems.map((notification) => (
             <div key={notification.id} className={cn("flex gap-3 border-b border-line px-5 py-4 last:border-0", !notification.readAt && "bg-sun-500/[0.06]")}>
               <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", notification.readAt ? "bg-line" : "bg-sun-500")} />
               <div className="min-w-0 flex-1">
@@ -73,6 +75,7 @@ export function PortalNotificationsPage() {
           ))}
         </SectionCard>
       )}
+      <Pagination page={pager.page} totalPages={pager.totalPages} total={pager.total} pageSize={pager.pageSize} onPageChange={pager.setPage} />
     </div>
   );
 }
@@ -118,7 +121,7 @@ export function PortalProfilePage() {
     setResending(true);
     try {
       await apiPost("/auth/resend-verification");
-      toast.success("Verification email requested.");
+      toast.success("We sent a new verification email. Please check your inbox.");
     } catch (error) {
       toast.error(apiErrorMessage(error));
     } finally {
@@ -161,16 +164,16 @@ export function PortalProfilePage() {
               </span>
               <div>
                 <p className="text-xs font-semibold">{user?.emailVerified ? "Email verified" : "Email not verified"}</p>
-                <p className="mt-1 text-[10px] leading-5 text-muted">{user?.emailVerified ? "Your account has a verified email address." : "Verify your email to reduce account risk and receive important notices."}</p>
+                <p className="mt-1 text-[10px] leading-5 text-muted">{user?.emailVerified ? "Your email address is confirmed." : "Confirm your email to keep your account safe and get important updates."}</p>
                 {!user?.emailVerified ? <Button size="sm" variant="secondary" className="mt-3" loading={resending} onClick={() => void resend()}>Resend verification</Button> : null}
               </div>
             </div>
             <div className="mt-5 border-t border-line pt-4">
-              <p className="text-[10px] leading-5 text-muted">Password resets are available from the sign-in page. Access tokens are short-lived; the refresh token is stored in an httpOnly cookie.</p>
+              <p className="text-[10px] leading-5 text-muted">You can reset your password from the sign-in page. For your safety, we sign you out after a long time away.</p>
             </div>
           </SectionCard>
           <SectionCard title="Need a change we do not support here?">
-            <p className="text-[10px] leading-5 text-muted">Contact us to update your sign-in email, close your account or correct a financial record. Some records must be retained for warranty and accounting purposes.</p>
+            <p className="text-[10px] leading-5 text-muted">Contact us to change your sign-in email, close your account or fix a payment record. We must keep some records for warranty and accounting.</p>
             <Button variant="secondary" size="sm" className="mt-3" onClick={() => window.location.assign("/contact")}>Contact support</Button>
           </SectionCard>
         </div>

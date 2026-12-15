@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
+import { Pagination, ViewToggle, usePagination, useViewMode } from "@/components/ui/list-controls";
 import { apiGet, apiPatch, apiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -23,12 +24,14 @@ const statuses = ["PENDING", "APPROVED", "RESCHEDULED", "COMPLETED", "CANCELLED"
 export function AdminInspectionsPage() {
   const [status, setStatus] = useState("ALL");
   const [selected, setSelected] = useState<Inspection | null>(null);
+  const [mode, setMode] = useViewMode("admin-inspections", "grid");
   const query = useQuery({
     queryKey: ["admin-inspections", status],
     queryFn: () => apiGet<Inspection[]>(`/admin/inspections${status !== "ALL" ? `?status=${status}` : ""}`),
   });
+  const pager = usePagination(query.data, 8);
 
-  const grouped = (query.data ?? []).reduce<Record<string, Inspection[]>>((groups, inspection) => {
+  const grouped = pager.pageItems.reduce<Record<string, Inspection[]>>((groups, inspection) => {
     const key = inspection.scheduledDate ? new Date(inspection.scheduledDate).toISOString().split("T")[0]! : "Unscheduled";
     (groups[key] ??= []).push(inspection);
     return groups;
@@ -37,7 +40,7 @@ export function AdminInspectionsPage() {
 
   return (
     <div>
-      <DashboardPageHeader eyebrow="Sales" title="Inspections" description="Review requested visits, confirm slots and record site findings. The server prevents double booking on a slot." actions={<Select value={status} onChange={(event) => setStatus(event.target.value)} className="h-9 text-xs">{["ALL", ...statuses].map((item) => <option key={item} value={item}>{item === "ALL" ? "All statuses" : item.replaceAll("_", " ")}</option>)}</Select>} />
+      <DashboardPageHeader eyebrow="Sales" title="Inspections" description="Review visit requests, confirm times and record what you find on site. Two visits cannot share the same time." actions={<><ViewToggle mode={mode} onChange={setMode} /><Select value={status} onChange={(event) => setStatus(event.target.value)} className="h-9 text-xs">{["ALL", ...statuses].map((item) => <option key={item} value={item}>{item === "ALL" ? "All statuses" : item.replaceAll("_", " ")}</option>)}</Select></>} />
       {query.isLoading ? <Skeleton className="h-80" /> : query.isError ? <ErrorState onRetry={() => query.refetch()} /> : !query.data?.length ? (
         <EmptyState title="No inspections" description="Requests from the contact page and admin scheduling appear here." icon={CalendarCheck} />
       ) : (
@@ -45,7 +48,7 @@ export function AdminInspectionsPage() {
           {orderedKeys.map((key) => (
             <section key={key}>
               <div className="mb-2 flex items-center gap-2"><CalendarCheck className="h-3.5 w-3.5 text-brand-700" /><h2 className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">{key === "Unscheduled" ? "Awaiting date" : formatDate(key)}</h2><span className="rounded-full bg-brand-900/5 px-2 py-0.5 text-[8px] font-bold text-muted">{grouped[key]?.length}</span></div>
-              <div className="grid gap-2 md:grid-cols-2">
+              <div className={mode === "grid" ? "grid gap-2 md:grid-cols-2" : "space-y-2"}>
                 {grouped[key]?.map((inspection) => (
                   <button key={inspection.id} type="button" onClick={() => setSelected(inspection)} className="rounded-2xl border border-line bg-white p-4 text-left transition hover:border-brand-900/25">
                     <div className="flex items-start justify-between gap-3"><div><p className="text-[9px] font-bold uppercase tracking-wider text-brand-600">{inspection.reference}</p><p className="mt-1 text-xs font-semibold">{inspection.customer ? `${inspection.customer.firstName} ${inspection.customer.lastName}` : "Website customer"}</p></div><StatusBadge status={inspection.status} /></div>
@@ -57,6 +60,7 @@ export function AdminInspectionsPage() {
               </div>
             </section>
           ))}
+          <Pagination page={pager.page} totalPages={pager.totalPages} total={pager.total} pageSize={pager.pageSize} onPageChange={pager.setPage} />
         </div>
       )}
       <InspectionModal inspection={selected} onClose={() => setSelected(null)} />

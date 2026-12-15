@@ -14,6 +14,7 @@ import {
   ReceiptText,
   Settings,
   ShieldCheck,
+  ShoppingBag,
   Star,
   UsersRound,
   Wrench,
@@ -46,6 +47,7 @@ const groups: NavGroup[] = [
     label: "Operations",
     items: [
       { to: "/admin/products", label: "Products", icon: Package },
+      { to: "/admin/orders", label: "Orders", icon: ShoppingBag },
       { to: "/admin/inventory", label: "Inventory", icon: Boxes },
       { to: "/admin/support", label: "Support", icon: LifeBuoy },
       { to: "/admin/maintenance", label: "Maintenance", icon: Wrench },

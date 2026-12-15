@@ -139,19 +139,19 @@ router.post(
   "/refresh",
   asyncHandler(async (req, res) => {
     const token = req.cookies?.refresh_token as string | undefined;
-    if (!token) throw new AppError(401, "Session expired. Please sign in again.", "UNAUTHENTICATED");
+    if (!token) throw new AppError(401, "Your sign-in has ended. Please sign in again.", "UNAUTHENTICATED");
     let payload: { sub: string };
     try {
       payload = verifyRefreshToken(token);
     } catch {
-      throw new AppError(401, "Session expired. Please sign in again.", "UNAUTHENTICATED");
+      throw new AppError(401, "Your sign-in has ended. Please sign in again.", "UNAUTHENTICATED");
     }
     const user = await prisma.user.findFirst({
       where: { id: payload.sub, deletedAt: null, status: "ACTIVE" },
       include: { customerProfile: true },
     });
     if (!user || user.refreshTokenHash !== hashToken(token)) {
-      throw new AppError(401, "Session expired. Please sign in again.", "UNAUTHENTICATED");
+      throw new AppError(401, "Your sign-in has ended. Please sign in again.", "UNAUTHENTICATED");
     }
     const session = await issueSession(user);
     res.cookie("refresh_token", session.refreshToken, refreshCookie);
@@ -196,7 +196,7 @@ router.post(
     try {
       payload = verifyActionToken(req.body.token, "verify-email");
     } catch {
-      throw new AppError(400, "This verification link is invalid or has expired.", "INVALID_TOKEN");
+      throw new AppError(400, "This link is not valid or has expired. Please ask for a new one.", "INVALID_TOKEN");
     }
     const user = await prisma.user.update({
       where: { id: payload.sub },
@@ -244,7 +244,7 @@ router.post(
     try {
       payload = verifyActionToken(req.body.token, "reset-password");
     } catch {
-      throw new AppError(400, "This reset link is invalid or has expired.", "INVALID_TOKEN");
+      throw new AppError(400, "This reset link is not valid or has expired. Please ask for a new one.", "INVALID_TOKEN");
     }
     await prisma.user.update({
       where: { id: payload.sub },

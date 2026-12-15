@@ -19,6 +19,8 @@ import { PortalEnquiriesPage, PortalProjectDetailPage, PortalProjectsPage, Porta
 import { PortalInvoicesPage, PortalPaymentsPage } from "@/pages/portal/finance-pages";
 import { PortalMaintenancePage, PortalSupportPage, PortalWarrantiesPage } from "@/pages/portal/service-pages";
 import { PortalNotificationsPage, PortalProfilePage } from "@/pages/portal/account-pages";
+import { PortalMarketplacePage } from "@/pages/portal/marketplace-page";
+import { PortalReviewsPage } from "@/pages/portal/reviews-page";
 import { AdminDashboardPage } from "@/pages/admin/dashboard-page";
 import { AdminEnquiriesPage, AdminEnquiryDetailPage } from "@/pages/admin/enquiries-pages";
 import { AdminQuotationsPage, AdminQuotationBuilderPage, AdminQuotationDetailPage } from "@/pages/admin/quotations-pages";
@@ -27,6 +29,7 @@ import { AdminCustomersPage, AdminStaffPage } from "@/pages/admin/customers-page
 import { AdminProjectsPage, AdminProjectDetailPage } from "@/pages/admin/projects-pages";
 import { AdminInvoicesPage, AdminPaymentsPage } from "@/pages/admin/billing-pages";
 import { AdminInventoryPage, AdminMaintenancePage, AdminProductsPage, AdminReviewsPage, AdminSupportPage, AdminWarrantiesPage } from "@/pages/admin/operations-pages";
+import { AdminOrdersPage } from "@/pages/admin/orders-page";
 import { AdminNotificationsPage, AdminReportsPage, AdminSettingsPage } from "@/pages/admin/settings-pages";
 
 function Protected({ roles, children }: { roles: Array<"ADMIN" | "STAFF" | "CUSTOMER">; children: ReactNode }) {
@@ -86,6 +89,8 @@ export function AppRouter() {
         <Route path="support" element={<PortalSupportPage />} />
         <Route path="maintenance" element={<PortalMaintenancePage />} />
         <Route path="warranties" element={<PortalWarrantiesPage />} />
+        <Route path="marketplace" element={<PortalMarketplacePage />} />
+        <Route path="reviews" element={<PortalReviewsPage />} />
         <Route path="notifications" element={<PortalNotificationsPage />} />
         <Route path="profile" element={<PortalProfilePage />} />
         <Route path="*" element={<Navigate to="/portal" replace />} />
@@ -115,6 +120,7 @@ export function AppRouter() {
         <Route path="payments" element={<AdminPaymentsPage />} />
         <Route path="invoices" element={<AdminInvoicesPage />} />
         <Route path="products" element={<AdminProductsPage />} />
+        <Route path="orders" element={<AdminOrdersPage />} />
         <Route path="inventory" element={<AdminInventoryPage />} />
         <Route path="support" element={<AdminSupportPage />} />
         <Route path="maintenance" element={<AdminMaintenancePage />} />

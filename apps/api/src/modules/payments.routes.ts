@@ -23,10 +23,10 @@ export async function applyVerifiedPayment(paystack: PaystackTransaction) {
     where: { reference: paystack.reference },
     include: { customer: true, invoice: true },
   });
-  if (!payment) throw new AppError(404, "Payment record not found.", "NOT_FOUND");
+  if (!payment) throw new AppError(404, "We could not find this payment.", "NOT_FOUND");
   if (payment.status === "SUCCESS") return payment;
   if (paystack.amount < Math.round(Number(payment.amount) * 100)) {
-    throw new AppError(422, "The verified amount does not match the expected payment.", "AMOUNT_MISMATCH");
+    throw new AppError(422, "The amount we received is different from the amount due. Please contact us so we can check it.", "AMOUNT_MISMATCH");
   }
 
   const updated = await prisma.$transaction(async (tx) => {
@@ -198,9 +198,9 @@ router.post(
     } catch (error) {
       await prisma.payment.update({ where: { id: payment.id }, data: { status: "FAILED" } });
       if (error instanceof Error && error.message === "PAYSTACK_NOT_CONFIGURED") {
-        throw new AppError(503, "Online payment is not configured.", "PAYMENT_NOT_CONFIGURED");
+        throw new AppError(503, "Online payment is not ready yet. Please pay by transfer or contact us.", "PAYMENT_NOT_CONFIGURED");
       }
-      throw new AppError(502, "Could not start the Paystack payment. Please try again.", "PAYSTACK_ERROR");
+      throw new AppError(502, "We could not start your payment. Please try again.", "PAYSTACK_ERROR");
     }
   }),
 );
@@ -220,7 +220,7 @@ router.post(
       return;
     }
     const verified = await verifyPaystack(payment.reference).catch(() => {
-      throw new AppError(502, "We could not verify this payment with Paystack yet.", "VERIFY_FAILED");
+      throw new AppError(502, "We cannot confirm this payment yet. Please wait a moment and try again.", "VERIFY_FAILED");
     });
     await applyVerifiedPayment(verified);
     res.json({ data: { status: "SUCCESS", reference: payment.reference, amount: Number(payment.amount) } });

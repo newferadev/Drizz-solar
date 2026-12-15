@@ -1,6 +1,7 @@
 generator client {
-  provider      = "prisma-client-js"
-  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+  provider        = "prisma-client-js"
+  binaryTargets   = ["native", "rhel-openssl-3.0.x"]
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
@@ -162,6 +163,14 @@ enum InventoryMovementType {
   ADJUSTMENT
 }
 
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
 model User {
   id               String       @id @default(cuid())
   email            String       @unique
@@ -199,6 +208,7 @@ model User {
   pushSubscriptions   PushSubscription[]
   auditLogs           AuditLog[]
   inventoryMovements  InventoryMovement[]
+  orders              MarketplaceOrder[]
 
   @@index([role, status])
   @@index([createdAt])
@@ -521,6 +531,7 @@ model Product {
   imageUrl          String?
   supplierId        String?
   active            Boolean         @default(true)
+  marketplace       Boolean         @default(true)
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
   deletedAt         DateTime?
@@ -529,9 +540,47 @@ model Product {
   quotationItems     QuotationItem[]
   projectEquipment   ProjectEquipment[]
   inventoryMovements InventoryMovement[]
+  orderItems         MarketplaceOrderItem[]
 
   @@index([category, active])
   @@index([stockQuantity])
+}
+
+model MarketplaceOrder {
+  id           String      @id @default(cuid())
+  reference    String      @unique
+  customerId   String
+  status       OrderStatus @default(PENDING)
+  customerName String
+  phone        String
+  address      String
+  city         String
+  state        String
+  note         String?
+  total        Decimal     @db.Decimal(14, 2)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  customer User                   @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  items    MarketplaceOrderItem[]
+
+  @@index([customerId, createdAt])
+  @@index([status, createdAt])
+}
+
+model MarketplaceOrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  productId String?
+  name      String
+  unitPrice Decimal @db.Decimal(14, 2)
+  quantity  Int
+  total     Decimal @db.Decimal(14, 2)
+
+  order   MarketplaceOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product?         @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
 }
 
 model Supplier {

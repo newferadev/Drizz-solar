@@ -7,6 +7,7 @@ import { DashboardPageHeader, DataRow, SectionCard } from "@/components/dashboar
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
+import { Pagination, ViewToggle, usePagination, useViewMode } from "@/components/ui/list-controls";
 import { apiGet, apiPost, apiErrorMessage } from "@/lib/api";
 import { whatsappLink } from "@/lib/content";
 import { toast } from "sonner";
@@ -58,19 +59,22 @@ const API_BASE = import.meta.env.VITE_API_URL || "/api";
 
 export function PortalEnquiriesPage() {
   const query = useQuery({ queryKey: ["portal-enquiries"], queryFn: () => apiGet<Enquiry[]>("/customer/enquiries") });
+  const [mode, setMode] = useViewMode("portal-enquiries", "list");
+  const pager = usePagination(query.data, 6);
   return (
     <div>
       <DashboardPageHeader
         eyebrow="Sales"
         title="My enquiries"
         description="Every request you send us, with the calculator estimate attached where available."
-        actions={<Link to="/calculator"><Button size="sm">New calculation</Button></Link>}
+        actions={<><ViewToggle mode={mode} onChange={setMode} /><Link to="/calculator"><Button size="sm">New calculation</Button></Link></>}
       />
       {query.isLoading ? <Skeleton className="h-72" /> : query.isError ? <ErrorState onRetry={() => query.refetch()} /> : !query.data?.length ? (
         <EmptyState title="No enquiries yet" description="Use the solar calculator to size a system and send a quotation request. Your reference will appear here." actionLabel="Open calculator" actionTo="/calculator" icon={FileText} />
       ) : (
-        <div className="space-y-3">
-          {query.data.map((enquiry) => (
+        <>
+        <div className={mode === "grid" ? "grid gap-3 lg:grid-cols-2" : "space-y-3"}>
+          {pager.pageItems.map((enquiry) => (
             <div key={enquiry.id} className="rounded-2xl border border-line bg-white p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -85,9 +89,9 @@ export function PortalEnquiriesPage() {
               {enquiry.energyRequirements ? <p className="mt-3 text-[11px] leading-5 text-muted">{enquiry.energyRequirements}</p> : null}
               {enquiry.calculation?.result ? (
                 <div className="mt-4 grid gap-2 rounded-xl bg-canvas p-3 sm:grid-cols-3">
-                  <div><p className="text-[8px] font-bold uppercase tracking-wider text-muted">Configuration</p><p className="mt-1 text-[10px] font-semibold">{enquiry.calculation.result.systemConfiguration ?? "Saved calculation"}</p></div>
-                  <div><p className="text-[8px] font-bold uppercase tracking-wider text-muted">Preliminary band</p><p className="mt-1 text-[10px] font-semibold">{enquiry.calculation.result.estimatedCost ? `${formatNaira(enquiry.calculation.result.estimatedCost.low, true)} – ${formatNaira(enquiry.calculation.result.estimatedCost.high, true)}` : "—"}</p></div>
-                  <div><p className="text-[8px] font-bold uppercase tracking-wider text-muted">Quotations</p><p className="mt-1 text-[10px] font-semibold">{enquiry.quotations.length} linked</p></div>
+                  <div><p className="text-[8px] font-bold uppercase tracking-wider text-muted">System size</p><p className="mt-1 text-[10px] font-semibold">{enquiry.calculation.result.systemConfiguration ?? "Saved calculation"}</p></div>
+                  <div><p className="text-[8px] font-bold uppercase tracking-wider text-muted">Price range</p><p className="mt-1 text-[10px] font-semibold">{enquiry.calculation.result.estimatedCost ? `${formatNaira(enquiry.calculation.result.estimatedCost.low, true)} – ${formatNaira(enquiry.calculation.result.estimatedCost.high, true)}` : "—"}</p></div>
+                  <div><p className="text-[8px] font-bold uppercase tracking-wider text-muted">Quotations</p><p className="mt-1 text-[10px] font-semibold">{enquiry.quotations.length} received</p></div>
                 </div>
               ) : null}
               <div className="mt-4 flex flex-wrap gap-2">
@@ -97,6 +101,8 @@ export function PortalEnquiriesPage() {
             </div>
           ))}
         </div>
+        <Pagination page={pager.page} totalPages={pager.totalPages} total={pager.total} pageSize={pager.pageSize} onPageChange={pager.setPage} />
+        </>
       )}
     </div>
   );
@@ -104,14 +110,17 @@ export function PortalEnquiriesPage() {
 
 export function PortalQuotationsPage() {
   const query = useQuery({ queryKey: ["portal-quotations"], queryFn: () => apiGet<QuotationSummary[]>("/customer/quotations") });
+  const [mode, setMode] = useViewMode("portal-quotations", "grid");
+  const pager = usePagination(query.data, 6);
   return (
     <div>
-      <DashboardPageHeader eyebrow="Sales" title="Quotations" description="Review proposals, accept a scope or download the PDF." />
+      <DashboardPageHeader eyebrow="Sales" title="Quotations" description="Review proposals, accept a scope or download the PDF." actions={<ViewToggle mode={mode} onChange={setMode} />} />
       {query.isLoading ? <Skeleton className="h-72" /> : query.isError ? <ErrorState onRetry={() => query.refetch()} /> : !query.data?.length ? (
         <EmptyState title="No quotations yet" description="After our team reviews your requirement, your proposal will appear here and a notification will be sent." actionLabel="Request a quote" actionTo="/contact" icon={FileText} />
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {query.data.map((quotation) => (
+        <>
+        <div className={mode === "grid" ? "grid gap-3 lg:grid-cols-2" : "space-y-3"}>
+          {pager.pageItems.map((quotation) => (
             <div key={quotation.id} className="group flex flex-col rounded-2xl border border-line bg-white p-5 transition hover:border-brand-900/25">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -132,6 +141,8 @@ export function PortalQuotationsPage() {
             </div>
           ))}
         </div>
+        <Pagination page={pager.page} totalPages={pager.totalPages} total={pager.total} pageSize={pager.pageSize} onPageChange={pager.setPage} />
+        </>
       )}
     </div>
   );
@@ -224,14 +235,17 @@ export function PortalProjectsPage() {
     queryKey: ["portal-projects"],
     queryFn: () => apiGet<Array<{ id: string; reference: string; title: string; status: string; progress: number; capacityKw: number | null; address: string; startDate: string | null; milestones: Array<{ status: string }> }>>("/customer/projects"),
   });
+  const [mode, setMode] = useViewMode("portal-projects", "grid");
+  const pager = usePagination(query.data, 6);
   return (
     <div>
-      <DashboardPageHeader eyebrow="Delivery" title="Installations" description="A simplified view of your project progress, equipment and handover records." />
+      <DashboardPageHeader eyebrow="Delivery" title="Installations" description="See your installation progress, equipment and handover records." actions={<ViewToggle mode={mode} onChange={setMode} />} />
       {query.isLoading ? <Skeleton className="h-72" /> : query.isError ? <ErrorState onRetry={() => query.refetch()} /> : !query.data?.length ? (
         <EmptyState title="No installation yet" description="When you accept a quotation and the deposit is confirmed, your project appears here with milestones and updates." actionLabel="View quotations" actionTo="/portal/quotations" icon={Sun} />
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {query.data.map((project) => (
+        <>
+        <div className={mode === "grid" ? "grid gap-3 lg:grid-cols-2" : "space-y-3"}>
+          {pager.pageItems.map((project) => (
             <Link key={project.id} to={`/portal/projects/${project.id}`} className="group rounded-2xl border border-line bg-white p-5 transition hover:border-brand-900/25">
               <div className="flex items-start justify-between gap-3">
                 <div><p className="text-[9px] font-bold uppercase tracking-wider text-brand-600">{project.reference}</p><h2 className="mt-1.5 font-display text-lg font-semibold tracking-tight">{project.title}</h2></div>
@@ -249,6 +263,8 @@ export function PortalProjectsPage() {
             </Link>
           ))}
         </div>
+        <Pagination page={pager.page} totalPages={pager.totalPages} total={pager.total} pageSize={pager.pageSize} onPageChange={pager.setPage} />
+        </>
       )}
     </div>
   );

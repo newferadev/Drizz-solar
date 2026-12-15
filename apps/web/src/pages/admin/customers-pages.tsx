@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Mail, MapPin, Phone, Plus, Search, UserRound, UsersRound } from "lucide-react";
+import { Pagination, ViewToggle, usePagination, useViewMode } from "@/components/ui/list-controls";
 import { formatDate, formatNaira } from "@solar/shared";
 import { DashboardPageHeader, DataRow, SectionCard } from "@/components/dashboard/page-header";
 import { StatusBadge } from "@/components/ui/badge";
@@ -28,35 +29,90 @@ interface CustomerDetail {
   invoices: Array<{ id: string; number: string; total: number; amountPaid: number; status: string }>;
 }
 
+const CUSTOMER_PAGE_SIZE = 10;
+
 export function AdminCustomersPage() {
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
+  const [mode, setMode] = useViewMode("admin-customers", "list");
   const query = useQuery({
-    queryKey: ["admin-customers", search],
-    queryFn: () => apiGet<{ items: CustomerListItem[]; total: number }>(`/admin/customers?limit=50${search ? `&search=${encodeURIComponent(search)}` : ""}`),
+    queryKey: ["admin-customers", search, page],
+    queryFn: () => {
+      const params = new URLSearchParams({ limit: String(CUSTOMER_PAGE_SIZE), page: String(page) });
+      if (search) params.set("search", search);
+      return apiGet<{ items: CustomerListItem[]; total: number }>(`/admin/customers?${params.toString()}`);
+    },
   });
+  const total = query.data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / CUSTOMER_PAGE_SIZE));
 
   return (
     <div>
-      <DashboardPageHeader eyebrow="Relationships" title="Customers" description="Customer accounts, projects and payment history." actions={<Button size="sm" onClick={() => setNewOpen(true)}><Plus className="h-3.5 w-3.5" /> Add customer</Button>} />
-      <div className="relative mb-4"><Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, email or phone" className="h-9 pl-9 text-xs" /></div>
+      <DashboardPageHeader eyebrow="Relationships" title="Customers" description="Customer accounts, projects and payment history." actions={<><ViewToggle mode={mode} onChange={setMode} /><Button size="sm" onClick={() => setNewOpen(true)}><Plus className="h-3.5 w-3.5" /> Add customer</Button></>} />
+      <div className="relative mb-4"><Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" /><Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search name, email or phone" className="h-9 pl-9 text-xs" /></div>
       {query.isLoading ? <Skeleton className="h-80" /> : query.isError ? <ErrorState onRetry={() => query.refetch()} /> : !query.data?.items.length ? (
         <EmptyState title="No customers found" description="Convert an enquiry or add a customer record to start a project." actionLabel="Add customer" onAction={() => setNewOpen(true)} icon={UsersRound} />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {query.data.items.map((customer) => (
-            <button key={customer.id} type="button" onClick={() => setSelected(customer.id)} className="rounded-2xl border border-line bg-white p-5 text-left transition hover:border-brand-900/25">
-              <div className="flex items-start justify-between gap-3"><div><p className="font-display text-base font-semibold tracking-tight">{customer.firstName} {customer.lastName}</p><p className="mt-1 text-[10px] text-muted">{customer.email}</p></div><StatusBadge status={customer.status} /></div>
-              <p className="mt-2 flex items-center gap-1.5 text-[10px] text-muted"><MapPin className="h-3 w-3" /> {customer.customerProfile?.city ?? "City on file"}{customer.customerProfile?.state ? `, ${customer.customerProfile.state}` : ""}</p>
-              <div className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3 text-center">
-                <div><p className="font-display text-base font-semibold tabular">{customer._count.ownedEnquiries}</p><p className="text-[8px] text-muted">Enquiries</p></div>
-                <div><p className="font-display text-base font-semibold tabular">{customer._count.quotationsOwned}</p><p className="text-[8px] text-muted">Quotes</p></div>
-                <div><p className="font-display text-base font-semibold tabular">{customer._count.projectsOwned}</p><p className="text-[8px] text-muted">Projects</p></div>
-              </div>
-            </button>
-          ))}
-        </div>
+        <>
+          {mode === "list" ? (
+            <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+              <table className="w-full min-w-[860px] border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-line bg-canvas text-[8px] font-bold uppercase tracking-[0.14em] text-muted">
+                    <th className="px-5 py-3 font-bold">Customer</th>
+                    <th className="px-3 py-3 font-bold">Phone</th>
+                    <th className="px-3 py-3 font-bold">Location</th>
+                    <th className="px-3 py-3 text-center font-bold">Enquiries</th>
+                    <th className="px-3 py-3 text-center font-bold">Quotes</th>
+                    <th className="px-3 py-3 text-center font-bold">Projects</th>
+                    <th className="px-3 py-3 font-bold">Status</th>
+                    <th className="px-3 py-3 font-bold">Joined</th>
+                    <th className="px-5 py-3 text-right font-bold">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {query.data.items.map((customer) => (
+                    <tr key={customer.id} className="border-b border-line transition last:border-0 hover:bg-canvas">
+                      <td className="px-5 py-3">
+                        <p className="text-[11px] font-semibold">{customer.firstName} {customer.lastName}</p>
+                        <p className="mt-0.5 text-[9px] text-muted">{customer.email}</p>
+                      </td>
+                      <td className="px-3 py-3 text-[10px] text-muted">{customer.phone}</td>
+                      <td className="px-3 py-3 text-[10px] text-muted">{customer.customerProfile?.city ?? "—"}{customer.customerProfile?.state ? `, ${customer.customerProfile.state}` : ""}</td>
+                      <td className="px-3 py-3 text-center text-[11px] font-semibold tabular">{customer._count.ownedEnquiries}</td>
+                      <td className="px-3 py-3 text-center text-[11px] font-semibold tabular">{customer._count.quotationsOwned}</td>
+                      <td className="px-3 py-3 text-center text-[11px] font-semibold tabular">{customer._count.projectsOwned}</td>
+                      <td className="px-3 py-3"><StatusBadge status={customer.status} /></td>
+                      <td className="px-3 py-3 text-[10px] text-muted">{formatDate(customer.createdAt)}</td>
+                      <td className="px-5 py-3 text-right">
+                        <button type="button" onClick={() => setSelected(customer.id)} className="inline-flex items-center gap-1 text-[10px] font-bold text-brand-700 hover:text-brand-900">
+                          View <ArrowUpRight className="h-3 w-3" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {query.data.items.map((customer) => (
+                <button key={customer.id} type="button" onClick={() => setSelected(customer.id)} className="rounded-2xl border border-line bg-white p-5 text-left transition hover:border-brand-900/25">
+                  <div className="flex items-start justify-between gap-3"><div><p className="font-display text-base font-semibold tracking-tight">{customer.firstName} {customer.lastName}</p><p className="mt-1 text-[10px] text-muted">{customer.email}</p></div><StatusBadge status={customer.status} /></div>
+                  <p className="mt-2 flex items-center gap-1.5 text-[10px] text-muted"><MapPin className="h-3 w-3" /> {customer.customerProfile?.city ?? "City on file"}{customer.customerProfile?.state ? `, ${customer.customerProfile.state}` : ""}</p>
+                  <div className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3 text-center">
+                    <div><p className="font-display text-base font-semibold tabular">{customer._count.ownedEnquiries}</p><p className="text-[8px] text-muted">Enquiries</p></div>
+                    <div><p className="font-display text-base font-semibold tabular">{customer._count.quotationsOwned}</p><p className="text-[8px] text-muted">Quotes</p></div>
+                    <div><p className="font-display text-base font-semibold tabular">{customer._count.projectsOwned}</p><p className="text-[8px] text-muted">Projects</p></div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+          <Pagination page={page} totalPages={totalPages} total={total} pageSize={CUSTOMER_PAGE_SIZE} onPageChange={setPage} />
+        </>
       )}
       <CustomerDetailModal customerId={selected} onClose={() => setSelected(null)} />
       <NewCustomerModal open={newOpen} onOpenChange={setNewOpen} onCreated={() => query.refetch()} />
@@ -91,7 +147,7 @@ function CustomerDetailModal({ customerId, onClose }: { customerId: string | nul
             </div>
             <SectionCard title="Account status">
               <Select value={query.data.status} onChange={(event) => update.mutate(event.target.value)} className="h-9 text-xs" disabled={update.isPending}><option value="ACTIVE">Active</option><option value="PENDING">Pending</option><option value="SUSPENDED">Suspended</option></Select>
-              <p className="mt-2 text-[9px] leading-4 text-muted">Suspending blocks new sessions and clears the current refresh token.</p>
+              <p className="mt-2 text-[9px] leading-4 text-muted">When you suspend an account, the customer cannot sign in. We also sign them out on all their devices.</p>
             </SectionCard>
           </div>
           <div className="space-y-4">
@@ -121,7 +177,7 @@ function NewCustomerModal({ open, onOpenChange, onCreated }: { open: boolean; on
     setSaving(true);
     try {
       await apiPost("/admin/customers", { ...form, password: form.password || undefined });
-      toast.success("Customer created.");
+      toast.success("Customer account created.");
       onCreated();
       onOpenChange(false);
       setForm({ firstName: "", lastName: "", email: "", phone: "", password: "", address: "", city: "", state: "Lagos" });
@@ -130,7 +186,7 @@ function NewCustomerModal({ open, onOpenChange, onCreated }: { open: boolean; on
     } finally { setSaving(false); }
   };
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Add a customer" description="Create an account for a customer who did not come through the website." size="lg">
+    <Modal open={open} onOpenChange={onOpenChange} title="Add a customer" description="Create an account for a customer who did not send a request through the website." size="lg">
       <form onSubmit={submit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="First name" htmlFor="new-first"><Input id="new-first" required value={form.firstName} onChange={(event) => setForm({ ...form, firstName: event.target.value })} /></Field>
@@ -138,7 +194,7 @@ function NewCustomerModal({ open, onOpenChange, onCreated }: { open: boolean; on
           <Field label="Email" htmlFor="new-email"><Input id="new-email" type="email" required value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></Field>
           <Field label="Phone" htmlFor="new-phone"><Input id="new-phone" required value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} /></Field>
         </div>
-        <Field label="Temporary password" htmlFor="new-password" hint="Optional. Defaults to a temporary password; ask the customer to reset it."><Input id="new-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} /></Field>
+        <Field label="Temporary password" htmlFor="new-password" hint="Optional. If you leave this blank, a temporary password is created. Ask the customer to change it."><Input id="new-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} /></Field>
         <Field label="Address" htmlFor="new-address"><Input id="new-address" value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} /></Field>
         <div className="grid gap-4 sm:grid-cols-2"><Field label="City" htmlFor="new-city"><Input id="new-city" value={form.city} onChange={(event) => setForm({ ...form, city: event.target.value })} /></Field><Field label="State" htmlFor="new-state"><Select id="new-state" value={form.state} onChange={(event) => setForm({ ...form, state: event.target.value })}>{["Lagos", "Ogun", "Oyo", "FCT — Abuja", "Other"].map((state) => <option key={state}>{state}</option>)}</Select></Field></div>
         {error ? <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-[10px] text-red-700">{error}</p> : null}
@@ -150,10 +206,12 @@ function NewCustomerModal({ open, onOpenChange, onCreated }: { open: boolean; on
 
 export function AdminStaffPage() {
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useViewMode("admin-staff", "grid");
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", phone: "", password: "", role: "STAFF" });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const query = useQuery({ queryKey: ["admin-staff"], queryFn: () => apiGet<Array<{ id: string; firstName: string; lastName: string; email: string; phone: string; role: string; status: string; lastLoginAt: string | null; _count: { assignedProjects: number; assignedTickets: number; assignedInspections: number } }>>("/admin/customers/staff") });
+  const pager = usePagination(query.data, 6);
   const submit = async (event: React.FormEvent) => {
     event.preventDefault(); setError(null); setSaving(true);
     try {
@@ -164,10 +222,11 @@ export function AdminStaffPage() {
   };
   return (
     <div>
-      <DashboardPageHeader eyebrow="Business" title="Team" description="Administrators and staff accounts. Staff cannot change business settings." actions={<Button size="sm" onClick={() => setOpen(true)}><Plus className="h-3.5 w-3.5" /> Add team member</Button>} />
+      <DashboardPageHeader eyebrow="Business" title="Team" description="Administrators and staff accounts. Staff cannot change business settings." actions={<><ViewToggle mode={mode} onChange={setMode} /><Button size="sm" onClick={() => setOpen(true)}><Plus className="h-3.5 w-3.5" /> Add team member</Button></>} />
       {query.isLoading ? <Skeleton className="h-64" /> : query.isError ? <ErrorState onRetry={() => query.refetch()} /> : (
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {query.data?.map((member) => (
+        <>
+        <div className={mode === "grid" ? "grid gap-3 md:grid-cols-2 lg:grid-cols-3" : "space-y-3"}>
+          {pager.pageItems.map((member) => (
             <div key={member.id} className="rounded-2xl border border-line bg-white p-5">
               <div className="flex items-start justify-between"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-900 text-xs font-bold text-sun-500">{member.firstName.charAt(0)}{member.lastName.charAt(0)}</span><StatusBadge status={member.role} /></div>
               <p className="mt-3 font-display text-base font-semibold">{member.firstName} {member.lastName}</p>
@@ -178,6 +237,8 @@ export function AdminStaffPage() {
           ))}
           {!query.data?.length ? <div className="col-span-full"><EmptyState title="No team accounts" description="Add a staff account to delegate enquiries and projects." icon={UserRound} /></div> : null}
         </div>
+        <Pagination page={pager.page} totalPages={pager.totalPages} total={pager.total} pageSize={pager.pageSize} onPageChange={pager.setPage} />
+        </>
       )}
       <Modal open={open} onOpenChange={setOpen} title="Add a team member" description="Staff can manage customers and operations. Administrators can also change settings." size="lg">
         <form onSubmit={submit} className="space-y-4">

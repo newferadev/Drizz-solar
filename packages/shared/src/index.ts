@@ -218,26 +218,26 @@ export function calculateSolar(input: CalculatorInput): CalculatorResult {
 
   const warnings: string[] = [];
   if (connectedLoadW > 12_000) {
-    warnings.push("This load is large for a single-phase supply. A three-phase design and load balancing may be required.");
+    warnings.push("This load is large for a normal single-phase supply. You may need a three-phase system with the loads shared out.");
   }
   if (appliances.some((item) => (item.startupFactor ?? 1) >= 3)) {
-    warnings.push("Motor-driven appliances need surge capacity. The inverter size includes start-up current.");
+    warnings.push("Appliances with motors need extra power when they start. The inverter size we picked already includes that extra power.");
   }
   if (budget.fits === false && budget.gap) {
-    warnings.push("The budget is below the preliminary equipment band. A phased installation may be a better fit.");
+    warnings.push("Your budget is below the first price range. Paying in stages may work better for you.");
   }
   if (!input.solarInterest && input.backupHours > 6) {
-    warnings.push("Without solar charging, long backup hours increase battery cost and grid dependence.");
+    warnings.push("With no solar panels, many hours of backup means a bigger battery and more use of grid power.");
   }
   if (dailyEnergyKwh > 40) {
-    warnings.push("Daily consumption is high. An energy audit could reduce the required system size.");
+    warnings.push("Your daily energy use is high. A check of your appliances could help us plan a smaller, cheaper system.");
   }
 
   const inverterRecommendation = `${inverterKw} kW hybrid inverter`;
   const batteryRecommendation = `${batteryKwh} kWh lithium battery bank (${Math.ceil(batteryKwh * 1000 / 51.2)} × 51.2V modules, subject to product selection)`;
   const solarRecommendation = input.solarInterest
     ? `${panelCount} × ${PANEL_WATTAGE}W solar panels (${solarKw} kWp)`
-    : "Solar charging not included in this estimate";
+    : "Solar panels are not included in this estimate";
 
   return {
     connectedLoadW: round(connectedLoadW, 0),
@@ -260,17 +260,17 @@ export function calculateSolar(input: CalculatorInput): CalculatorResult {
     estimatedCost,
     budget,
     assumptions: [
-      "Lithium battery with 90% usable depth of discharge.",
-      "Inverter efficiency 92% and wiring efficiency 97%.",
-      "Lagos solar yield of 4.5 peak-sun hours with a 78% performance ratio.",
-      "Prices are a preliminary band, not a quotation. Equipment brands and site conditions change final cost.",
-      "A technical site assessment is required before a final design and installation proposal.",
+      "We assume a lithium battery that can safely give out 90% of its power.",
+      "We assume 92% inverter efficiency and 97% wiring efficiency.",
+      "We assume Lagos gets about 4.5 hours of strong sun a day, with 78% of that turned into power.",
+      "This is a first price range, not a quotation. Brand, model and site conditions can change the final cost.",
+      "We must check your site before we give a final design and price.",
     ],
     warnings,
     safetyNotes: [
-      "Use a certified installer and a properly earthed system.",
-      "Include DC/AC surge protection, battery fusing and adequate ventilation.",
-      "Do not mix battery brands, ages or chemistries in one bank.",
+      "Use a trained installer and make sure the system is properly earthed.",
+      "Include protection from power spikes, fuses for the battery and good airflow.",
+      "Do not mix battery brands, ages or types in one battery set.",
     ],
     applianceBreakdown,
     computedAt: new Date().toISOString(),

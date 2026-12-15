@@ -3,7 +3,7 @@ import { z } from "zod";
 const phone = z
   .string()
   .min(7, "Enter a valid phone number")
-  .max(20)
+  .max(20, "Phone number is too long")
   .regex(/^[+0-9 ()-]+$/, "Enter a valid Nigerian phone number");
 
 const applianceSchema = z.object({
@@ -29,9 +29,9 @@ export const calculatorInputSchema = z.object({
 });
 
 export const registerSchema = z.object({
-  firstName: z.string().trim().min(2).max(60),
-  lastName: z.string().trim().min(2).max(60),
-  email: z.string().trim().email().toLowerCase(),
+  firstName: z.string().trim().min(2, "Enter your first name").max(60),
+  lastName: z.string().trim().min(2, "Enter your last name").max(60),
+  email: z.string().trim().email("Enter a valid email address").toLowerCase(),
   phone: phone,
   password: z
     .string()
@@ -41,12 +41,12 @@ export const registerSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  email: z.string().trim().email().toLowerCase(),
+  email: z.string().trim().email("Enter a valid email address").toLowerCase(),
   password: z.string().min(1, "Enter your password"),
 });
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().trim().email().toLowerCase(),
+  email: z.string().trim().email("Enter a valid email address").toLowerCase(),
 });
 
 export const resetPasswordSchema = z.object({
@@ -59,12 +59,12 @@ export const resetPasswordSchema = z.object({
 });
 
 export const enquirySchema = z.object({
-  name: z.string().trim().min(2).max(120),
+  name: z.string().trim().min(2, "Enter your full name").max(120),
   phone,
-  email: z.string().trim().email().toLowerCase(),
-  state: z.string().trim().min(2).max(80),
-  city: z.string().trim().min(2).max(80),
-  address: z.string().trim().min(5).max(300),
+  email: z.string().trim().email("Enter a valid email address").toLowerCase(),
+  state: z.string().trim().min(2, "Choose your state").max(80),
+  city: z.string().trim().min(2, "Enter your city").max(80),
+  address: z.string().trim().min(5, "Enter the installation address").max(300),
   propertyType: z.enum(["RESIDENTIAL", "OFFICE", "COMMERCIAL", "OTHER"]),
   energyRequirements: z.string().trim().max(2000).optional(),
   budget: z.coerce.number().nonnegative().max(1_000_000_000).nullable().optional(),
@@ -75,20 +75,20 @@ export const enquirySchema = z.object({
 });
 
 export const contactSchema = z.object({
-  name: z.string().trim().min(2).max(120),
-  email: z.string().trim().email().toLowerCase(),
+  name: z.string().trim().min(2, "Enter your name").max(120),
+  email: z.string().trim().email("Enter a valid email address").toLowerCase(),
   phone: phone.optional().or(z.literal("")),
-  subject: z.string().trim().min(2).max(140),
-  message: z.string().trim().min(10).max(4000),
+  subject: z.string().trim().min(2, "Add a subject").max(140),
+  message: z.string().trim().min(10, "Tell us a little more").max(4000),
 });
 
 export const inspectionSchema = z.object({
-  name: z.string().trim().min(2).max(120),
-  email: z.string().trim().email().toLowerCase(),
+  name: z.string().trim().min(2, "Enter your name").max(120),
+  email: z.string().trim().email("Enter a valid email address").toLowerCase(),
   phone,
-  address: z.string().trim().min(5).max(300),
-  city: z.string().trim().min(2).max(80),
-  state: z.string().trim().min(2).max(80),
+  address: z.string().trim().min(5, "Enter the site address").max(300),
+  city: z.string().trim().min(2, "Enter your city or area").max(80),
+  state: z.string().trim().min(2, "Choose your state").max(80),
   propertyType: z.enum(["RESIDENTIAL", "OFFICE", "COMMERCIAL", "OTHER"]),
   preferredDate: z.string().datetime(),
   preferredTime: z.string().min(2).max(30),
@@ -99,7 +99,7 @@ export const inspectionSchema = z.object({
 export const quotationItemSchema = z.object({
   id: z.string().optional(),
   productId: z.string().nullable().optional(),
-  description: z.string().trim().min(2).max(240),
+  description: z.string().trim().min(2, "Add a description").max(240),
   category: z.string().trim().max(60).default("Equipment"),
   quantity: z.coerce.number().positive().max(10_000),
   unitPrice: z.coerce.number().nonnegative().max(1_000_000_000),
@@ -108,7 +108,7 @@ export const quotationItemSchema = z.object({
 export const quotationSchema = z.object({
   enquiryId: z.string().nullable().optional(),
   customerId: z.string().nullable().optional(),
-  title: z.string().trim().min(3).max(160),
+  title: z.string().trim().min(3, "Add a title").max(160),
   notes: z.string().trim().max(3000).optional(),
   paymentTerms: z.string().trim().max(800).default("50% deposit, 40% on delivery, 10% after commissioning."),
   validUntil: z.string().datetime(),
@@ -156,24 +156,41 @@ export const ticketSchema = z.object({
     "MAINTENANCE",
     "OTHER",
   ]),
-  subject: z.string().trim().min(4).max(160),
-  description: z.string().trim().min(10).max(5000),
+  subject: z.string().trim().min(4, "Add a short title for your issue").max(160),
+  description: z.string().trim().min(10, "Tell us a little more about the problem").max(5000),
   projectId: z.string().nullable().optional(),
   attachments: z.array(z.string().url()).max(6).default([]),
 });
 
 export const maintenanceSchema = z.object({
   projectId: z.string().nullable().optional(),
-  type: z.string().trim().min(2).max(80),
-  description: z.string().trim().min(10).max(4000),
+  type: z.string().trim().min(2, "Choose the type of service").max(80),
+  description: z.string().trim().min(10, "Tell us what you need").max(4000),
   preferredDate: z.string().datetime().nullable().optional(),
 });
 
 export const reviewSchema = z.object({
   rating: z.coerce.number().int().min(1).max(5),
-  title: z.string().trim().min(2).max(120),
-  content: z.string().trim().min(10).max(2000),
+  title: z.string().trim().min(2, "Add a short title").max(120),
+  content: z.string().trim().min(10, "Write a short review").max(2000),
   projectId: z.string().nullable().optional(),
+});
+
+export const marketplaceOrderSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        productId: z.string().min(1, "Choose a product"),
+        quantity: z.coerce.number().int().min(1, "Add at least one item").max(99, "You can order up to 99 of one item"),
+      }),
+    )
+    .min(1, "Your cart is empty"),
+  customerName: z.string().trim().min(2, "Enter the name of the person receiving the order").max(120),
+  phone,
+  address: z.string().trim().min(5, "Enter the delivery address").max(300),
+  city: z.string().trim().min(2, "Enter your city or area").max(80),
+  state: z.string().trim().min(2, "Choose your state").max(80),
+  note: z.string().trim().max(1000).optional(),
 });
 
 export const paymentInitSchema = z.object({

@@ -7,6 +7,7 @@ import { DashboardPageHeader, SectionCard } from "@/components/dashboard/page-he
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
+import { Pagination, usePagination } from "@/components/ui/list-controls";
 import { apiGet, apiPost, apiErrorMessage, openProtectedPdf } from "@/lib/api";
 import { toast } from "sonner";
 
@@ -45,6 +46,7 @@ export function PortalPaymentsPage() {
   const [verifyState, setVerifyState] = useState<"idle" | "checking" | "success" | "failed">("idle");
 
   const query = useQuery({ queryKey: ["portal-payments"], queryFn: () => apiGet<Payment[]>("/customer/payments") });
+  const pager = usePagination(query.data, 10);
 
   useEffect(() => {
     if (!reference || verifiedOnce.current) return;
@@ -53,7 +55,7 @@ export function PortalPaymentsPage() {
     apiPost<{ status: string }>("/payments/verify", { reference })
       .then(() => {
         setVerifyState("success");
-        toast.success("Payment verified successfully.");
+        toast.success("Payment confirmed. Thank you.");
         queryClient.invalidateQueries({ queryKey: ["portal-payments"] });
         queryClient.invalidateQueries({ queryKey: ["portal-invoices"] });
         queryClient.invalidateQueries({ queryKey: ["portal-summary"] });
@@ -68,21 +70,21 @@ export function PortalPaymentsPage() {
 
   return (
     <div>
-      <DashboardPageHeader eyebrow="Money" title="Payments" description="Every payment is verified on our server before it is applied. A browser redirect alone is never treated as proof." />
+      <DashboardPageHeader eyebrow="Money" title="Payments" description="We check every payment ourselves before we update your account. Returning to this page alone does not count as payment." />
       {verifyState !== "idle" ? (
         <div className={`mb-4 flex items-start gap-3 rounded-2xl border p-4 ${verifyState === "success" ? "border-emerald-200 bg-emerald-50" : verifyState === "failed" ? "border-red-200 bg-red-50" : "border-line bg-white"}`}>
           {verifyState === "checking" ? <Loader2 className="h-5 w-5 animate-spin text-brand-700" /> : verifyState === "success" ? <CheckCircle2 className="h-5 w-5 text-emerald-700" /> : <AlertCircle className="h-5 w-5 text-red-600" />}
-          <div><p className="text-xs font-bold">{verifyState === "checking" ? "Verifying your payment" : verifyState === "success" ? "Payment confirmed" : "Verification did not complete"}</p><p className="mt-1 text-[10px] leading-5 text-muted">{verifyState === "checking" ? "We are checking the transaction directly with Paystack." : verifyState === "success" ? "Your invoice and receipt have been updated." : "If you were debited, contact us with the payment reference. We will check it manually."}</p></div>
+          <div><p className="text-xs font-bold">{verifyState === "checking" ? "Verifying your payment" : verifyState === "success" ? "Payment confirmed" : "We could not confirm this payment yet"}</p><p className="mt-1 text-[10px] leading-5 text-muted">{verifyState === "checking" ? "We are checking your payment with Paystack now." : verifyState === "success" ? "Your invoice and receipt have been updated." : "If you were debited, contact us with the payment reference. We will check it manually."}</p></div>
         </div>
       ) : null}
       {query.isLoading ? <Skeleton className="h-72" /> : query.isError ? <ErrorState onRetry={() => query.refetch()} /> : !query.data?.length ? (
-        <EmptyState title="No payments yet" description="Successful Paystack payments and staff-recorded offline payments will appear here with a downloadable receipt." actionLabel="View invoices" actionTo="/portal/invoices" icon={CreditCard} />
+        <EmptyState title="No payments yet" description="Online payments and payments recorded by our team will appear here. Each payment has a receipt you can download." actionLabel="View invoices" actionTo="/portal/invoices" icon={CreditCard} />
       ) : (
         <SectionCard noPadding>
           <div className="hidden grid-cols-[1.3fr_1fr_0.7fr_0.8fr] gap-4 border-b border-line bg-canvas px-5 py-3 text-[9px] font-bold uppercase tracking-[0.12em] text-muted sm:grid">
             <span>Reference</span><span>Purpose</span><span>Date</span><span className="text-right">Amount</span>
           </div>
-          {query.data.map((payment) => (
+          {pager.pageItems.map((payment) => (
             <div key={payment.id} className="grid gap-3 border-b border-line px-5 py-4 last:border-0 sm:grid-cols-[1.3fr_1fr_0.7fr_0.8fr] sm:items-center">
               <div>
                 <p className="text-[11px] font-semibold">{payment.reference}</p>
@@ -102,9 +104,10 @@ export function PortalPaymentsPage() {
           ))}
         </SectionCard>
       )}
+      <Pagination page={pager.page} totalPages={pager.totalPages} total={pager.total} pageSize={pager.pageSize} onPageChange={pager.setPage} />
       <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-line bg-white p-4 text-[10px] leading-5 text-muted">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
-        Payments are processed by Paystack. We do not store your card number or CVV on this platform.
+        Paystack handles your payment. We do not keep your card number or security code (CVV) on this site.
       </div>
     </div>
   );
@@ -113,6 +116,7 @@ export function PortalPaymentsPage() {
 export function PortalInvoicesPage() {
   const query = useQuery({ queryKey: ["portal-invoices"], queryFn: () => apiGet<Invoice[]>("/customer/invoices") });
   const [paying, setPaying] = useState<string | null>(null);
+  const pager = usePagination(query.data, 5);
 
   const payInvoice = async (invoice: Invoice) => {
     setPaying(invoice.id);
@@ -134,8 +138,9 @@ export function PortalInvoicesPage() {
       {query.isLoading ? <Skeleton className="h-72" /> : query.isError ? <ErrorState onRetry={() => query.refetch()} /> : !query.data?.length ? (
         <EmptyState title="No invoices yet" description="Invoices appear after an accepted quotation or a project milestone. You can pay the balance from this page." actionLabel="View quotations" actionTo="/portal/quotations" icon={ReceiptText} />
       ) : (
+        <>
         <div className="space-y-3">
-          {query.data.map((invoice) => {
+          {pager.pageItems.map((invoice) => {
             const balance = invoice.total - invoice.amountPaid;
             return (
               <div key={invoice.id} className="rounded-2xl border border-line bg-white">
@@ -167,6 +172,8 @@ export function PortalInvoicesPage() {
             );
           })}
         </div>
+        <Pagination page={pager.page} totalPages={pager.totalPages} total={pager.total} pageSize={pager.pageSize} onPageChange={pager.setPage} />
+        </>
       )}
     </div>
   );
