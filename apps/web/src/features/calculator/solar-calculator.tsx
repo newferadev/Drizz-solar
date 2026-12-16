@@ -66,7 +66,7 @@ const essentialByDefault = ["fridge", "freezer", "router", "led-bulb"];
 
 const categories = ["Common", "Lighting", "Cooling", "Kitchen", "Work", "Other"] as const;
 
-export function SolarCalculator({ compact = false }: { compact?: boolean }) {
+export function SolarCalculator({ compact = false, hideIntro = false }: { compact?: boolean; hideIntro?: boolean }) {
   const reduced = useReducedMotion();
   const [step, setStep] = useState(compact ? 3 : 0);
   const [propertyType, setPropertyType] = useState<PropertyType>("RESIDENTIAL");
@@ -158,7 +158,7 @@ export function SolarCalculator({ compact = false }: { compact?: boolean }) {
 
   return (
     <div id="calculator" className={cn("relative", compact && "rounded-3xl border border-line bg-canvas p-5 shadow-soft sm:p-6")}>
-      {!compact ? (
+      {!compact && !hideIntro ? (
         <div className="mb-8 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <div>
             <div className="eyebrow mb-3">

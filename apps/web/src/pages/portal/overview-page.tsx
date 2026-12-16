@@ -49,7 +49,7 @@ export function PortalOverviewPage() {
         eyebrow="Your account"
         title={`Welcome back, ${user?.firstName ?? "there"}.`}
         description="Track your enquiry, installation and aftercare from one place."
-        actions={<Link to="/calculator"><Button size="sm">New calculation <Sparkles className="h-3.5 w-3.5" /></Button></Link>}
+        actions={<Link to="/portal/calculator"><Button size="sm">New calculation <Sparkles className="h-3.5 w-3.5" /></Button></Link>}
       />
 
       <div className="relative overflow-hidden rounded-2xl bg-brand-900 p-5 text-white sm:p-6">
@@ -69,7 +69,7 @@ export function PortalOverviewPage() {
               <Link to={`/portal/projects/${project.id}`} className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-bold text-white">Track installation <ArrowRight className="h-3 w-3" /></Link>
             </div>
           ) : (
-            <Link to="/calculator"><Button variant="sun" size="sm">Calculate my needs <ArrowRight className="h-3.5 w-3.5" /></Button></Link>
+            <Link to="/portal/calculator"><Button variant="sun" size="sm">Calculate my needs <ArrowRight className="h-3.5 w-3.5" /></Button></Link>
           )}
         </div>
       </div>

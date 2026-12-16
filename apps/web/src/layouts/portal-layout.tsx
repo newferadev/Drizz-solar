@@ -1,5 +1,6 @@
 import {
   Bell,
+  Calculator,
   CreditCard,
   FileText,
   FolderKanban,
@@ -18,6 +19,7 @@ const groups: NavGroup[] = [
   {
     items: [
       { to: "/portal", label: "Overview", icon: Gauge, end: true },
+      { to: "/portal/calculator", label: "Load calculator", icon: Calculator },
       { to: "/portal/enquiries", label: "My enquiries", icon: MessageSquare },
       { to: "/portal/quotations", label: "Quotations", icon: FileText },
       { to: "/portal/projects", label: "Installations", icon: FolderKanban },

@@ -15,6 +15,7 @@ import { QuotePage } from "@/pages/public/quote-page";
 import { NotFoundPage, PrivacyPage, TermsPage } from "@/pages/public/legal-pages";
 import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from "@/pages/auth/auth-pages";
 import { PortalOverviewPage } from "@/pages/portal/overview-page";
+import { AdminCalculatorPage, PortalCalculatorPage } from "@/pages/dashboard/calculator-page";
 import { PortalEnquiriesPage, PortalProjectDetailPage, PortalProjectsPage, PortalQuotationDetailPage, PortalQuotationsPage } from "@/pages/portal/sales-pages";
 import { PortalInvoicesPage, PortalPaymentsPage } from "@/pages/portal/finance-pages";
 import { PortalMaintenancePage, PortalSupportPage, PortalWarrantiesPage } from "@/pages/portal/service-pages";
@@ -79,6 +80,7 @@ export function AppRouter() {
         }
       >
         <Route index element={<PortalOverviewPage />} />
+        <Route path="calculator" element={<PortalCalculatorPage />} />
         <Route path="enquiries" element={<PortalEnquiriesPage />} />
         <Route path="quotations" element={<PortalQuotationsPage />} />
         <Route path="quotations/:id" element={<PortalQuotationDetailPage />} />
@@ -105,6 +107,7 @@ export function AppRouter() {
         }
       >
         <Route index element={<AdminDashboardPage />} />
+        <Route path="calculator" element={<AdminCalculatorPage />} />
         <Route path="enquiries" element={<AdminEnquiriesPage />} />
         <Route path="enquiries/:id" element={<AdminEnquiryDetailPage />} />
         <Route path="quotations" element={<AdminQuotationsPage />} />

@@ -3,6 +3,7 @@ import {
   Bell,
   Boxes,
   Building2,
+  Calculator,
   CalendarCheck,
   ClipboardList,
   CreditCard,
@@ -22,7 +23,12 @@ import {
 import { DashboardShell, type NavGroup } from "@/components/dashboard/shell";
 
 const groups: NavGroup[] = [
-  { items: [{ to: "/admin", label: "Overview", icon: Gauge, end: true }] },
+  {
+    items: [
+      { to: "/admin", label: "Overview", icon: Gauge, end: true },
+      { to: "/admin/calculator", label: "Load calculator", icon: Calculator },
+    ],
+  },
   {
     label: "Sales",
     items: [

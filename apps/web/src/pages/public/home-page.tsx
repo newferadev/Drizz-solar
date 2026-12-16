@@ -25,11 +25,11 @@ import { Reveal, SectionHeading } from "@/components/motion/reveal";
 import { CtaBand } from "@/components/site/page-hero";
 import { HangingBulb } from "@/components/site/hanging-bulb";
 import { ServicesCarousel, type ServiceItem } from "@/components/site/services-carousel";
+import { PortalPreview } from "@/components/site/portal-preview";
 import { CalculatorMiniCta } from "@/features/calculator/solar-calculator";
 import { EstimateCta, SolarViewToggle } from "@/components/threeui/solar-kit";
-import { SolarLineFlow } from "@/components/threeui/line-illustration";
 import { apiGet } from "@/lib/api";
-import { COVERAGE, HOME_FAQS, PROCESS, whatsappLink } from "@/lib/content";
+import { COVERAGE, HOME_FAQS, whatsappLink } from "@/lib/content";
 import { cn } from "@/lib/utils";
 
 interface PublicProject {
@@ -236,55 +236,8 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ── How solar works: simple picture + 4 steps ──────── */}
-      <section className="relative overflow-hidden border-b border-line bg-paper">
-        <div className="page-shell section-pad">
-          <Reveal>
-            <SectionHeading
-              eyebrow="How it works"
-              title={<>Sun enters. Battery stores. Your house glows.</>}
-              description="This is all a solar system does. We choose the size that fits your home or shop."
-            />
-          </Reveal>
-
-          <Reveal delay={0.05} className="mt-10">
-            <div className="relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-brand-950 shadow-lift">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-4 text-xs font-extrabold uppercase tracking-[0.14em] text-white/60 sm:px-7">
-                <span className="flex items-center gap-2"><Sun className="h-4 w-4 text-sun-400" /> 1. Sun</span>
-                <span>2. Panels</span>
-                <span>3. Inverter and battery</span>
-                <span className="flex items-center gap-2"><Home className="h-4 w-4 text-brand-300" /> 4. Your place</span>
-              </div>
-              <SolarLineFlow className="h-[190px] w-full sm:h-[250px]" />
-              <p className="sr-only">
-                Line illustration: energy moves from the sun to solar panels, then to the inverter and battery,
-                then to your home.
-              </p>
-            </div>
-          </Reveal>
-
-          <div className="relative mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {PROCESS.map((step, index) => (
-              <Reveal key={step.number} delay={index * 0.08}>
-                <div className="h-full rounded-2xl border border-line bg-white p-6">
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 font-display text-sm font-bold tabular text-brand-700">
-                      {step.number}
-                    </span>
-                    {index < PROCESS.length - 1 ? (
-                      <ArrowRight className="h-4 w-4 text-muted/40" />
-                    ) : (
-                      <CheckCircle2 className="h-4 w-4 text-brand-500" />
-                    )}
-                  </div>
-                  <h3 className="mt-5 font-display text-base font-semibold tracking-tight">{step.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-muted">{step.text}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* ── Customer portal: live phone preview ────────────── */}
+      <PortalPreview />
 
       {/* ── Free estimate ──────────────────────────────────── */}
       <section className="relative isolate overflow-hidden border-b border-line bg-white">
