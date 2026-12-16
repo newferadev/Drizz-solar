@@ -49,7 +49,11 @@ http.interceptors.response.use(
         original.headers = { ...original.headers, Authorization: `Bearer ${token}` };
         return http(original);
       }
-      if (!window.location.pathname.startsWith("/login") && !window.location.pathname.startsWith("/register")) {
+      if (
+        !url.includes("/auth/me") &&
+        !window.location.pathname.startsWith("/login") &&
+        !window.location.pathname.startsWith("/register")
+      ) {
         const from = encodeURIComponent(window.location.pathname);
         window.location.assign(`/login?from=${from}`);
       }
