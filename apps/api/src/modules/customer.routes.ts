@@ -1,11 +1,14 @@
 import { Router } from "express";
 import { z } from "zod";
 import { maintenanceSchema, marketplaceOrderSchema, reviewSchema, ticketSchema } from "@solar/validation";
+import { env } from "../config/env.js";
 import { notifyAdmin, sendEmail } from "../emails/service.js";
 import { supportUpdateEmail } from "../emails/templates.js";
 import { reference } from "../lib/crypto.js";
 import { AppError, asyncHandler, parsePagination } from "../lib/http.js";
 import { notifyAdmins, notifyUser } from "../lib/notifications.js";
+import { appendOrderHistory } from "../lib/orders.js";
+import { initializePaystack } from "../lib/paystack.js";
 import { prisma } from "../lib/prisma.js";
 import { acceptQuotation } from "../lib/projects.js";
 import { authenticate, requireRole } from "../middlewares/auth.js";
@@ -13,6 +16,43 @@ import { validate } from "../middlewares/validate.js";
 
 const router = Router();
 router.use(authenticate, requireRole("CUSTOMER"));
+
+// Real sales and approved review scores for marketplace product cards.
+async function marketProductStats(productIds: string[]) {
+  if (!productIds.length) return new Map<string, { unitsSold: number; rating: number | null; ratingCount: number }>();
+  const [sales, ratings] = await Promise.all([
+    prisma.marketplaceOrderItem.groupBy({
+      by: ["productId"],
+      where: {
+        productId: { in: productIds },
+        order: { paidAt: { not: null }, status: { not: "CANCELLED" } },
+      },
+      _sum: { quantity: true },
+    }),
+    prisma.review.groupBy({
+      by: ["productId"],
+      where: { productId: { in: productIds }, status: "APPROVED" },
+      _avg: { rating: true },
+      _count: { _all: true },
+    }),
+  ]);
+  const map = new Map<string, { unitsSold: number; rating: number | null; ratingCount: number }>();
+  for (const id of productIds) map.set(id, { unitsSold: 0, rating: null, ratingCount: 0 });
+  for (const row of sales) {
+    if (!row.productId) continue;
+    const entry = map.get(row.productId);
+    if (entry) entry.unitsSold = row._sum.quantity ?? 0;
+  }
+  for (const row of ratings) {
+    if (!row.productId) continue;
+    const entry = map.get(row.productId);
+    if (entry) {
+      entry.ratingCount = row._count._all;
+      entry.rating = row._avg.rating === null ? null : Math.round(row._avg.rating * 10) / 10;
+    }
+  }
+  return map;
+}
 
 const owns = (customerId: string, userId: string) => {
   if (customerId !== userId) throw new AppError(404, "We could not find that record.", "NOT_FOUND");
@@ -470,11 +510,94 @@ router.get(
           stockQuantity: true,
           warrantyMonths: true,
           imageUrl: true,
+          createdAt: true,
         },
       }),
       prisma.product.count({ where }),
     ]);
-    res.json({ data: { items, total, page, limit } });
+    const stats = await marketProductStats(items.map((item) => item.id));
+    res.json({
+      data: {
+        items: items.map((item) => ({ ...item, ...stats.get(item.id) })),
+        total,
+        page,
+        limit,
+      },
+    });
+  }),
+);
+
+router.get(
+  "/marketplace/products/:id",
+  asyncHandler(async (req, res) => {
+    const product = await prisma.product.findUnique({
+      where: { id: req.params.id },
+      select: {
+        id: true,
+        name: true,
+        brand: true,
+        category: true,
+        description: true,
+        specs: true,
+        price: true,
+        stockQuantity: true,
+        warrantyMonths: true,
+        imageUrl: true,
+        createdAt: true,
+        active: true,
+        marketplace: true,
+        deletedAt: true,
+      },
+    });
+    if (!product || product.deletedAt || !product.active || !product.marketplace) {
+      throw new AppError(404, "This product is not for sale right now.", "NOT_FOUND");
+    }
+    const { active: _active, marketplace: _marketplace, deletedAt: _deletedAt, ...safe } = product;
+    const stats = await marketProductStats([product.id]);
+    const reviews = await prisma.review.findMany({
+      where: { productId: product.id, status: "APPROVED" },
+      orderBy: { createdAt: "desc" },
+      take: 12,
+      select: { id: true, name: true, rating: true, title: true, content: true, createdAt: true },
+    });
+    res.json({ data: { ...safe, ...stats.get(product.id), reviews } });
+  }),
+);
+
+router.post(
+  "/marketplace/products/:id/reviews",
+  validate(reviewSchema),
+  asyncHandler(async (req, res) => {
+    const product = await prisma.product.findUnique({ where: { id: req.params.id } });
+    if (!product || product.deletedAt || !product.active || !product.marketplace) {
+      throw new AppError(404, "This product is not for sale right now.", "NOT_FOUND");
+    }
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
+    const review = await prisma.review.create({
+      data: {
+        customerId: user.id,
+        productId: product.id,
+        name: `${user.firstName} ${user.lastName.charAt(0)}.`,
+        rating: req.body.rating,
+        title: req.body.title,
+        content: req.body.content,
+        status: "PENDING",
+      },
+    });
+    await notifyUser({
+      userId: user.id,
+      type: "SYSTEM",
+      title: "Review received",
+      message: "Thank you. Our team will check your review before it appears on the product page.",
+      link: `/portal/marketplace/${product.id}`,
+    });
+    await notifyAdmins({
+      type: "SYSTEM",
+      title: "New product review",
+      message: `${user.firstName} ${user.lastName} reviewed ${product.name}.`,
+      link: "/admin/reviews",
+    });
+    res.status(201).json({ data: review });
   }),
 );
 
@@ -531,6 +654,7 @@ router.post(
           state: input.state,
           note: input.note || null,
           total,
+          statusHistory: appendOrderHistory([], "PENDING"),
           items: { create: lines },
         },
         include: { items: true },
@@ -568,6 +692,75 @@ router.post(
       link: "/admin/orders",
     });
     res.status(201).json({ data: order });
+  }),
+);
+
+router.post(
+  "/marketplace/orders/:id/pay",
+  asyncHandler(async (req, res) => {
+    if (!env.PAYSTACK_SECRET_KEY) {
+      throw new AppError(
+        503,
+        "Online payment is not configured yet. Please contact us to pay by transfer.",
+        "PAYMENT_NOT_CONFIGURED",
+      );
+    }
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
+    const order = await prisma.marketplaceOrder.findUnique({ where: { id: req.params.id } });
+    if (!order || order.customerId !== user.id) throw new AppError(404, "Order not found.", "NOT_FOUND");
+    if (order.invoiceId || order.paidAt) throw new AppError(409, "This order is already paid.", "ORDER_PAID");
+    if (order.status === "CANCELLED") throw new AppError(409, "This order was cancelled.", "ORDER_CANCELLED");
+
+    const paymentReference = reference("PAY");
+    const payment = await prisma.$transaction(async (tx) => {
+      if (order.paymentReference) {
+        await tx.payment.updateMany({
+          where: { reference: order.paymentReference, status: "PENDING" },
+          data: { status: "ABANDONED" },
+        });
+      }
+      const created = await tx.payment.create({
+        data: {
+          reference: paymentReference,
+          customerId: user.id,
+          amount: order.total,
+          purpose: "MARKETPLACE",
+          status: "PENDING",
+          metadata: { kind: "marketplace_order", orderId: order.id, orderReference: order.reference },
+        },
+      });
+      await tx.marketplaceOrder.update({ where: { id: order.id }, data: { paymentReference } });
+      return created;
+    });
+
+    try {
+      const transaction = await initializePaystack({
+        email: user.email,
+        amountNaira: Number(order.total),
+        reference: paymentReference,
+        callbackUrl: `${env.WEB_URL}/portal/marketplace?reference=${paymentReference}&order=${encodeURIComponent(order.reference)}`,
+        metadata: {
+          paymentId: payment.id,
+          customerId: user.id,
+          orderId: order.id,
+          orderReference: order.reference,
+          purpose: "MARKETPLACE",
+        },
+      });
+      res.status(201).json({
+        data: {
+          reference: paymentReference,
+          authorizationUrl: transaction.authorization_url,
+          amount: Number(order.total),
+        },
+      });
+    } catch (error) {
+      await prisma.payment.update({ where: { id: payment.id }, data: { status: "FAILED" } });
+      if (error instanceof Error && error.message === "PAYSTACK_NOT_CONFIGURED") {
+        throw new AppError(503, "Online payment is not ready yet. Please pay by transfer or contact us.", "PAYMENT_NOT_CONFIGURED");
+      }
+      throw new AppError(502, "We could not start your payment. Please try again.", "PAYSTACK_ERROR");
+    }
   }),
 );
 

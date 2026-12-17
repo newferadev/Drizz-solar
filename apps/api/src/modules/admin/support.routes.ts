@@ -259,7 +259,7 @@ router.get(
   asyncHandler(async (_req, res) => {
     const reviews = await prisma.review.findMany({
       orderBy: { createdAt: "desc" },
-      include: { customer: { select: { firstName: true, lastName: true, email: true } }, project: { select: { title: true } } },
+      include: { customer: { select: { firstName: true, lastName: true, email: true } }, project: { select: { title: true } }, product: { select: { name: true } } },
     });
     res.json({ data: reviews });
   }),

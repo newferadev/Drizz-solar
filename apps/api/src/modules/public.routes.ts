@@ -403,7 +403,7 @@ router.get(
   "/reviews",
   asyncHandler(async (_req, res) => {
     const reviews = await prisma.review.findMany({
-      where: { status: "APPROVED" },
+      where: { status: "APPROVED", productId: null },
       orderBy: { createdAt: "desc" },
       take: 12,
       select: {

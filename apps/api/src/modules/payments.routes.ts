@@ -3,11 +3,12 @@ import { z } from "zod";
 import { paymentInitSchema } from "@solar/validation";
 import { formatNaira } from "@solar/shared";
 import { env } from "../config/env.js";
-import { sendEmail } from "../emails/service.js";
-import { paymentEmail } from "../emails/templates.js";
+import { notifyAdmin, sendEmail } from "../emails/service.js";
+import { marketplaceInvoiceEmail, marketplacePaidAdminEmail, paymentEmail } from "../emails/templates.js";
 import { reference as makeReference } from "../lib/crypto.js";
 import { AppError, asyncHandler } from "../lib/http.js";
-import { notifyUser } from "../lib/notifications.js";
+import { notifyAdmins, notifyUser } from "../lib/notifications.js";
+import { appendOrderHistory } from "../lib/orders.js";
 import { initializePaystack, validPaystackSignature, verifyPaystack, type PaystackTransaction } from "../lib/paystack.js";
 import { prisma } from "../lib/prisma.js";
 import { authenticate, requireRole } from "../middlewares/auth.js";
@@ -81,6 +82,48 @@ export async function applyVerifiedPayment(paystack: PaystackTransaction) {
       }
     }
 
+    // Marketplace order: create the paid invoice and stamp the order.
+    if (payment.purpose === "MARKETPLACE") {
+      const order = await tx.marketplaceOrder.findUnique({
+        where: { paymentReference: payment.reference },
+        include: { items: true },
+      });
+      if (order && !order.invoiceId) {
+        const paidAt = paystack.paid_at ? new Date(paystack.paid_at) : new Date();
+        const invoice = await tx.invoice.create({
+          data: {
+            number: makeReference("INV"),
+            customerId: order.customerId,
+            status: "PAID",
+            subtotal: order.total,
+            tax: 0,
+            total: order.total,
+            amountPaid: order.total,
+            dueDate: paidAt,
+            issuedAt: paidAt,
+            notes: `Paid marketplace order ${order.reference}. Payment reference ${payment.reference}.`,
+            items: {
+              create: order.items.map((item) => ({
+                description: item.name,
+                quantity: item.quantity,
+                unitPrice: item.unitPrice,
+                total: item.total,
+              })),
+            },
+          },
+        });
+        await tx.marketplaceOrder.update({
+          where: { id: order.id },
+          data: {
+            invoiceId: invoice.id,
+            paidAt,
+            statusHistory: appendOrderHistory(order.statusHistory, "PAID", paidAt),
+          },
+        });
+        await tx.payment.update({ where: { id: payment.id }, data: { invoiceId: invoice.id } });
+      }
+    }
+
     await tx.auditLog.create({
       data: {
         action: "payment.verified",
@@ -112,6 +155,55 @@ export async function applyVerifiedPayment(paystack: PaystackTransaction) {
       invoiceNumber: payment.invoice?.number,
     }),
   );
+
+  if (payment.purpose === "MARKETPLACE") {
+    const order = await prisma.marketplaceOrder.findUnique({
+      where: { paymentReference: payment.reference },
+      include: { items: true, invoice: true, customer: true },
+    });
+    if (order?.invoice) {
+      const items = order.items.map((item) => ({ name: item.name, quantity: item.quantity, total: Number(item.total) }));
+      const paidAt = order.paidAt ?? new Date();
+      const paidText = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "long", year: "numeric" }).format(paidAt);
+      await notifyUser({
+        userId: order.customerId,
+        type: "PAYMENT",
+        title: "Order paid. Invoice ready",
+        message: `${order.reference} is paid. Invoice ${order.invoice.number} is in your account.`,
+        link: "/portal/invoices",
+      });
+      await notifyAdmins({
+        type: "PAYMENT",
+        title: "Marketplace order paid",
+        message: `${order.reference} from ${order.customerName}: ${formatNaira(Number(order.total))} confirmed. Invoice ${order.invoice.number}.`,
+        link: "/admin/orders",
+      });
+      void sendEmail(
+        order.customer.email,
+        "marketplace-invoice",
+        marketplaceInvoiceEmail({
+          name: order.customer.firstName,
+          orderReference: order.reference,
+          invoiceNumber: order.invoice.number,
+          amount: Number(order.total),
+          paidAt: paidText,
+          items,
+        }),
+      );
+      void notifyAdmin(
+        "marketplace-order-paid",
+        marketplacePaidAdminEmail({
+          customerName: order.customerName,
+          customerEmail: order.customer.email,
+          customerPhone: order.phone,
+          orderReference: order.reference,
+          invoiceNumber: order.invoice.number,
+          amount: Number(order.total),
+          items,
+        }),
+      );
+    }
+  }
 
   return updated;
 }

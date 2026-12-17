@@ -3,6 +3,7 @@ import { z } from "zod";
 import { writeAudit } from "../../lib/audit.js";
 import { AppError, asyncHandler, parsePagination } from "../../lib/http.js";
 import { notifyUser } from "../../lib/notifications.js";
+import { appendOrderHistory } from "../../lib/orders.js";
 import { prisma } from "../../lib/prisma.js";
 import { validate } from "../../middlewares/validate.js";
 
@@ -43,6 +44,7 @@ router.get(
         include: {
           customer: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } },
           items: true,
+          invoice: { select: { id: true, number: true, status: true } },
         },
       }),
       prisma.marketplaceOrder.count({ where }),
@@ -58,10 +60,18 @@ router.patch(
     const existing = await prisma.marketplaceOrder.findUnique({ where: { id: req.params.id }, include: { items: true } });
     if (!existing) throw new AppError(404, "Order not found.", "NOT_FOUND");
     const order = await prisma.$transaction(async (tx) => {
+      const changed = existing.status !== req.body.status;
       const updated = await tx.marketplaceOrder.update({
         where: { id: existing.id },
-        data: { status: req.body.status },
-        include: { items: true, customer: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } } },
+        data: {
+          status: req.body.status,
+          ...(changed ? { statusHistory: appendOrderHistory(existing.statusHistory, req.body.status) } : {}),
+        },
+        include: {
+          items: true,
+          invoice: { select: { id: true, number: true, status: true } },
+          customer: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } },
+        },
       });
       if (req.body.status === "CANCELLED" && existing.status !== "CANCELLED") {
         for (const item of existing.items) {

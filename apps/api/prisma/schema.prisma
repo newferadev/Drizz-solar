@@ -106,6 +106,7 @@ enum PaymentPurpose {
   MILESTONE
   FINAL
   MAINTENANCE
+  MARKETPLACE
 }
 
 enum InvoiceStatus {
@@ -498,6 +499,7 @@ model Invoice {
   quotation Quotation?    @relation(fields: [quotationId], references: [id], onDelete: SetNull)
   items     InvoiceItem[]
   payments  Payment[]
+  marketplaceOrder MarketplaceOrder? @relation("MarketplaceOrderInvoice")
 
   @@index([customerId, status])
 }
@@ -541,28 +543,34 @@ model Product {
   projectEquipment   ProjectEquipment[]
   inventoryMovements InventoryMovement[]
   orderItems         MarketplaceOrderItem[]
+  reviews            Review[]
 
   @@index([category, active])
   @@index([stockQuantity])
 }
 
 model MarketplaceOrder {
-  id           String      @id @default(cuid())
-  reference    String      @unique
-  customerId   String
-  status       OrderStatus @default(PENDING)
-  customerName String
-  phone        String
-  address      String
-  city         String
-  state        String
-  note         String?
-  total        Decimal     @db.Decimal(14, 2)
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  id               String      @id @default(cuid())
+  reference        String      @unique
+  customerId       String
+  status           OrderStatus @default(PENDING)
+  customerName     String
+  phone            String
+  address          String
+  city             String
+  state            String
+  note             String?
+  total            Decimal     @db.Decimal(14, 2)
+  paymentReference String?     @unique
+  paidAt           DateTime?
+  invoiceId        String?     @unique
+  statusHistory    Json?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
 
   customer User                   @relation(fields: [customerId], references: [id], onDelete: Cascade)
   items    MarketplaceOrderItem[]
+  invoice  Invoice?               @relation("MarketplaceOrderInvoice", fields: [invoiceId], references: [id], onDelete: SetNull)
 
   @@index([customerId, createdAt])
   @@index([status, createdAt])
@@ -697,6 +705,7 @@ model Review {
   id         String       @id @default(cuid())
   customerId String?
   projectId  String?
+  productId  String?
   name       String
   rating     Int
   title      String
@@ -707,8 +716,10 @@ model Review {
 
   customer User?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
   project  Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  product  Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
+  @@index([productId, status])
 }
 
 model Notification {

@@ -9,6 +9,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { Pagination, ViewToggle, usePagination, useViewMode } from "@/components/ui/list-controls";
+import { ImageDropUpload } from "@/components/upload/image-drop-upload";
 import { apiGet, apiPatch, apiPost, apiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -65,6 +66,7 @@ export function AdminProductsPage() {
                   <p className="mt-2 text-sm font-bold tabular">{formatNaira(product.price)}</p>
                   <p className={cn("mt-1 text-[10px] font-semibold", product.stockQuantity <= product.lowStockThreshold && "text-amber-700")}>{product.stockQuantity} units in stock</p>
                   <p className="mt-1 text-[9px] text-muted">{product.marketplace ? "Shown in customer marketplace" : "Not in marketplace"}</p>
+                  {product.imageUrl ? <img src={product.imageUrl} alt={product.name} className="mt-2 h-16 w-16 rounded-lg border border-line object-cover" loading="lazy" /> : null}
                 </div>
               ))}
             </div>
@@ -107,8 +109,8 @@ function ProductModal({ product, open, onOpenChange, onDone }: { product: Produc
           <Field label="Stock quantity" htmlFor="product-stock" hint={product ? "Use stock changes to update stock." : undefined}><Input id="product-stock" type="number" min={0} disabled={Boolean(product)} value={form.stockQuantity} onChange={(event) => setForm({ ...form, stockQuantity: Number(event.target.value) })} /></Field>
           <Field label="Low stock alert level" htmlFor="product-threshold"><Input id="product-threshold" type="number" min={0} value={form.lowStockThreshold} onChange={(event) => setForm({ ...form, lowStockThreshold: Number(event.target.value) })} /></Field>
           <Field label="Warranty months" htmlFor="product-warranty"><Input id="product-warranty" type="number" min={0} value={form.warrantyMonths} onChange={(event) => setForm({ ...form, warrantyMonths: Number(event.target.value) })} /></Field>
-          <Field label="Product image link (optional)" htmlFor="product-image"><Input id="product-image" value={form.imageUrl} onChange={(event) => setForm({ ...form, imageUrl: event.target.value })} placeholder="https://…" /></Field>
         </div>
+        <ImageDropUpload value={form.imageUrl} onChange={(url) => setForm({ ...form, imageUrl: url })} label="Product image (optional)" />
         <Field label="Short description (optional)" htmlFor="product-description"><Textarea id="product-description" rows={2} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="Shown in the customer marketplace." /></Field>
         <label className="flex cursor-pointer items-center gap-2 text-[11px] font-semibold"><input type="checkbox" checked={form.marketplace} onChange={(event) => setForm({ ...form, marketplace: event.target.checked })} className="h-4 w-4 accent-brand-700" /> Show this product in the customer marketplace</label>
         {error ? <p className="text-[10px] text-red-600">{error}</p> : null}
@@ -333,7 +335,7 @@ function WarrantyModal({ open, onOpenChange, onDone }: { open: boolean; onOpenCh
 }
 
 interface CustomerOption { id: string; firstName: string; lastName: string; email: string }
-interface Review { id: string; name: string; rating: number; title: string; content: string; status: string; createdAt: string; customer: { email: string } | null; project: { title: string } | null }
+interface Review { id: string; name: string; rating: number; title: string; content: string; status: string; createdAt: string; customer: { email: string } | null; project: { title: string } | null; product: { name: string } | null }
 
 export function AdminReviewsPage() {
   const queryClient = useQueryClient();
@@ -350,7 +352,7 @@ export function AdminReviewsPage() {
       <DashboardPageHeader eyebrow="Relationships" title="Reviews" description="Check customer reviews. Only approved reviews appear on the public website." actions={<ViewToggle mode={mode} onChange={setMode} />} />
       {query.isLoading ? <Skeleton className="h-72" /> : query.isError ? <ErrorState onRetry={() => query.refetch()} /> : !query.data?.length ? <EmptyState title="No reviews" description="Customers can submit reviews from their portal after a project." icon={Star} /> : (
         <>
-        <div className={mode === "grid" ? "grid gap-3 md:grid-cols-2" : "space-y-3"}>{pager.pageItems.map((review) => <div key={review.id} className="rounded-2xl border border-line bg-white p-5"><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold">{review.name}</p><p className="mt-0.5 text-[9px] text-muted">{review.customer?.email ?? "No account"} · {formatDate(review.createdAt)}</p></div><StatusBadge status={review.status} /></div><p className="mt-3 text-[10px] font-bold text-sun-600">{"★".repeat(review.rating)}</p><p className="mt-2 text-[11px] font-semibold">{review.title}</p><p className="mt-1 text-[10px] leading-5 text-muted">{review.content}</p><div className="mt-3 flex gap-2 border-t border-line pt-3"><Button size="sm" variant="secondary" onClick={() => moderate.mutate({ id: review.id, status: "APPROVED" })}><Check className="h-3 w-3" /> Approve</Button><Button size="sm" variant="ghost" onClick={() => moderate.mutate({ id: review.id, status: "REJECTED" })}><X className="h-3 w-3" /> Reject</Button></div></div>)}</div>
+        <div className={mode === "grid" ? "grid gap-3 md:grid-cols-2" : "space-y-3"}>{pager.pageItems.map((review) => <div key={review.id} className="rounded-2xl border border-line bg-white p-5"><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold">{review.name}</p><p className="mt-0.5 text-[9px] text-muted">{review.customer?.email ?? "No account"} · {formatDate(review.createdAt)}{review.product ? ` · Product: ${review.product.name}` : ""}</p></div><StatusBadge status={review.status} /></div><p className="mt-3 text-[10px] font-bold text-sun-600">{"★".repeat(review.rating)}</p><p className="mt-2 text-[11px] font-semibold">{review.title}</p><p className="mt-1 text-[10px] leading-5 text-muted">{review.content}</p><div className="mt-3 flex gap-2 border-t border-line pt-3"><Button size="sm" variant="secondary" onClick={() => moderate.mutate({ id: review.id, status: "APPROVED" })}><Check className="h-3 w-3" /> Approve</Button><Button size="sm" variant="ghost" onClick={() => moderate.mutate({ id: review.id, status: "REJECTED" })}><X className="h-3 w-3" /> Reject</Button></div></div>)}</div>
         <Pagination page={pager.page} totalPages={pager.totalPages} total={pager.total} pageSize={pager.pageSize} onPageChange={pager.setPage} />
         </>
       )}

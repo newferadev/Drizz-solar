@@ -174,6 +174,7 @@ export const reviewSchema = z.object({
   title: z.string().trim().min(2, "Add a short title").max(120),
   content: z.string().trim().min(10, "Write a short review").max(2000),
   projectId: z.string().nullable().optional(),
+  productId: z.string().nullable().optional(),
 });
 
 export const marketplaceOrderSchema = z.object({

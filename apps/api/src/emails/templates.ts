@@ -269,6 +269,76 @@ export const supportUpdateEmail = (input: { name: string; reference: string; sta
   text: `Ticket ${input.reference} is ${input.status}.`,
 });
 
+const itemRows = (items: Array<{ name: string; quantity: number; total: number }>) => `
+  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#F7F5EE;border:1px solid #E3E1D8;border-radius:14px;margin:22px 0;">
+    ${items
+      .map(
+        (item) => `<tr>
+      <td style="padding:10px 16px;font-size:13px;color:${charcoal};">${item.quantity} × ${item.name}</td>
+      <td align="right" style="padding:10px 16px;font-size:13px;color:${charcoal};font-weight:600;">${money(item.total)}</td>
+    </tr>`,
+      )
+      .join("")}
+    <tr><td style="height:8px;"></td></tr>
+  </table>`;
+
+export const marketplaceInvoiceEmail = (input: {
+  name: string;
+  orderReference: string;
+  invoiceNumber: string;
+  amount: number;
+  paidAt: string;
+  items: Array<{ name: string; quantity: number; total: number }>;
+}): EmailContent => ({
+  subject: `Your invoice and payment confirmation — ${input.orderReference}`,
+  html: layout({
+    preview: "Your marketplace order is paid. Your invoice is ready.",
+    eyebrow: "Payment confirmed",
+    title: `Thank you, ${input.name}. Your order is paid.`,
+    body: `<p style="margin:0 0 14px;">We received your payment for order <strong>${input.orderReference}</strong>. Your invoice is below. You can also download it from your portal.</p>
+    ${panel([
+      ["Invoice number", input.invoiceNumber],
+      ["Order", input.orderReference],
+      ["Amount paid", money(input.amount)],
+      ["Paid on", input.paidAt],
+      ["Status", "Paid"],
+    ])}
+    ${itemRows(input.items)}
+    <p style="margin:0;">Our team will contact you to confirm delivery.</p>`,
+    cta: { label: "View your invoice", url: `${env.WEB_URL}/portal/invoices` },
+  }),
+  text: `Payment confirmed for ${input.orderReference}. Invoice ${input.invoiceNumber}. Amount ${money(input.amount)}. View: ${env.WEB_URL}/portal/invoices`,
+});
+
+export const marketplacePaidAdminEmail = (input: {
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  orderReference: string;
+  invoiceNumber: string;
+  amount: number;
+  items: Array<{ name: string; quantity: number; total: number }>;
+}): EmailContent => ({
+  subject: `Marketplace order paid — ${input.orderReference}`,
+  html: layout({
+    preview: "A customer paid for a marketplace order.",
+    eyebrow: "Payment confirmed",
+    title: "A marketplace order is paid.",
+    body: `<p style="margin:0 0 14px;">Paystack confirmed the payment. Please prepare the order for delivery.</p>
+    ${panel([
+      ["Order", input.orderReference],
+      ["Invoice", input.invoiceNumber],
+      ["Customer", input.customerName],
+      ["Phone", input.customerPhone],
+      ["Email", input.customerEmail],
+      ["Amount paid", money(input.amount)],
+    ])}
+    ${itemRows(input.items)}`,
+    cta: { label: "Open orders", url: `${env.WEB_URL}/admin/orders` },
+  }),
+  text: `Order ${input.orderReference} is paid. Invoice ${input.invoiceNumber}. Amount ${money(input.amount)}. ${env.WEB_URL}/admin/orders`,
+});
+
 export const warrantyEmail = (input: { name: string; equipment: string; expires: string }): EmailContent => ({
   subject: `Warranty registered — ${input.equipment}`,
   html: layout({

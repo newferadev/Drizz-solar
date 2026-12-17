@@ -31,6 +31,9 @@ interface Order {
   note: string | null;
   total: number;
   createdAt: string;
+  paidAt: string | null;
+  paymentReference: string | null;
+  invoice: { id: string; number: string; status: string } | null;
   customer: { id: string; firstName: string; lastName: string; email: string; phone: string };
   items: OrderItem[];
 }
@@ -115,6 +118,8 @@ export function AdminOrdersPage() {
                   <div>
                     <p className="text-[10px] font-bold">{order.reference}</p>
                     <p className="mt-0.5 text-[8px] text-muted">{formatDate(order.createdAt)}</p>
+                    <span className={cn("mt-1 inline-block rounded-full px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider", order.paidAt ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700")}>{order.paidAt ? "Paid" : "Unpaid"}</span>
+                    {order.invoice ? <p className="mt-0.5 text-[8px] text-muted">Invoice {order.invoice.number}</p> : null}
                   </div>
                   <div>
                     <p className="text-[10px] font-semibold">{order.customerName}</p>
@@ -171,7 +176,13 @@ export function AdminOrdersPage() {
                       {statuses.map((item) => <option key={item} value={item}>{item.toLowerCase()}</option>)}
                     </Select>
                   </div>
-                  <p className="mt-2 text-[8px] text-muted">{formatDate(order.createdAt)}</p>
+                  <p className="mt-2 flex flex-wrap items-center gap-2 text-[8px] text-muted">
+                    {formatDate(order.createdAt)}
+                    <span className={cn("rounded-full px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider", order.paidAt ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700")}>
+                      {order.paidAt ? "Paid" : "Unpaid"}
+                    </span>
+                    {order.invoice ? <span>Invoice {order.invoice.number}</span> : null}
+                  </p>
                 </div>
               ))}
             </div>

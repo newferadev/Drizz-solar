@@ -158,7 +158,10 @@ export function HomePage() {
     <>
       {/* ── Hero: plain words, real photo ─────────────────── */}
       <section className="relative overflow-hidden border-b border-line bg-gradient-to-b from-sun-100/60 via-paper to-paper">
-        <HangingBulb className="absolute right-5 top-0 z-20 w-[52px] sm:right-8 sm:w-[64px] lg:left-[4%] lg:right-auto" />
+        {/* Sits under the logo: same shell width, so it moves with the header */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-12">
+          <HangingBulb className="ml-[10px] w-[52px] sm:ml-[4px] sm:w-[64px]" />
+        </div>
         <div className="page-shell grid items-center gap-10 pb-12 pt-24 sm:pt-28 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:pb-20 lg:pt-32">
           <div className="max-w-2xl">
             <h1 className="font-display text-[clamp(2.4rem,6vw,4.3rem)] font-semibold leading-[1.02] tracking-display text-ink text-balance">

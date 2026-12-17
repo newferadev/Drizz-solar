@@ -21,6 +21,8 @@ import { PortalInvoicesPage, PortalPaymentsPage } from "@/pages/portal/finance-p
 import { PortalMaintenancePage, PortalSupportPage, PortalWarrantiesPage } from "@/pages/portal/service-pages";
 import { PortalNotificationsPage, PortalProfilePage } from "@/pages/portal/account-pages";
 import { PortalMarketplacePage } from "@/pages/portal/marketplace-page";
+import { PortalMarketplaceCheckoutPage } from "@/pages/portal/marketplace-checkout-page";
+import { PortalMarketplaceProductPage } from "@/pages/portal/marketplace-product-page";
 import { PortalReviewsPage } from "@/pages/portal/reviews-page";
 import { AdminDashboardPage } from "@/pages/admin/dashboard-page";
 import { AdminEnquiriesPage, AdminEnquiryDetailPage } from "@/pages/admin/enquiries-pages";
@@ -92,6 +94,8 @@ export function AppRouter() {
         <Route path="maintenance" element={<PortalMaintenancePage />} />
         <Route path="warranties" element={<PortalWarrantiesPage />} />
         <Route path="marketplace" element={<PortalMarketplacePage />} />
+        <Route path="marketplace/checkout" element={<PortalMarketplaceCheckoutPage />} />
+        <Route path="marketplace/:id" element={<PortalMarketplaceProductPage />} />
         <Route path="reviews" element={<PortalReviewsPage />} />
         <Route path="notifications" element={<PortalNotificationsPage />} />
         <Route path="profile" element={<PortalProfilePage />} />

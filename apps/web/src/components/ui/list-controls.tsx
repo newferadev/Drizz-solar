@@ -59,6 +59,7 @@ export function Pagination({
   pageSize,
   onPageChange,
   className,
+  alwaysShowControls = false,
 }: {
   page: number;
   totalPages: number;
@@ -66,6 +67,7 @@ export function Pagination({
   pageSize: number;
   onPageChange: (page: number) => void;
   className?: string;
+  alwaysShowControls?: boolean;
 }) {
   if (total === 0) return null;
   const from = (page - 1) * pageSize + 1;
@@ -75,7 +77,7 @@ export function Pagination({
       <p className="text-[10px] text-muted">
         Showing {from}–{to} of {total}
       </p>
-      {totalPages > 1 ? (
+      {totalPages > 1 || alwaysShowControls ? (
         <nav className="flex items-center gap-1" aria-label="Pages">
           <button
             type="button"
